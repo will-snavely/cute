@@ -150,8 +150,13 @@ From QLab 5's AppleScript and OSC docs (December 2026):
   unsent outputs to silence, and every crosspoint for sent ones (which
   needs the file's channel count). Fades set only the levels they give.
   -inf is written as -120 dB.
-- **Media:** paths are relative to a show folder on the Mac, given as
-  `--media-root` or chosen when the script runs. A missing file is
+- **Media:** paths in the script start from one folder on the Mac,
+  given when exporting or chosen when the script runs. By default that's
+  the show folder (`--media-root PATH`), and paths are as the show gives
+  them. With `--media-folder [PATH]` it's the media folder itself, and
+  paths are taken relative to the show's `media_dir`
+  (`media/sfx/rain.wav` → `sfx/rain.wav`). A file outside `media_dir` is
+  warned about and kept at its relative place (`../fx/boom.wav`). A missing file is
   collected and reported in a dialog at the end rather than stopping the
   script.
 - `examples/qlab-test/` is a test show with a checklist for a real QLab.

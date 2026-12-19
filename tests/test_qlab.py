@@ -215,6 +215,57 @@ def test_media_root_given_or_asked():
     assert 'property mediaRoot : "/Users/me/Show/"' in given
 
 
+def media_files(plan):
+    return [s.value.path for s in plan.steps if isinstance(s, SetProperty) and isinstance(s.value, MediaFile)]
+
+
+def test_media_folder_rebases_paths():
+    show = show_of(
+        AudioCue(number="1", file="media/thunder.wav"),
+        AudioCue(number="2", file="media/sfx/rain.wav"),
+        AudioCue(number="3", source="https://example.com/wind.wav"),
+    )
+    plan = build_plan(show).relative_to_media_dir()
+    assert media_files(plan) == ["thunder.wav", "sfx/rain.wav", "wind.wav"]
+    assert plan.warnings == []
+
+
+def test_media_folder_uses_show_media_dir():
+    show = Show(media_dir="sound/files", cue_lists=[CueList(cues=[AudioCue(file="sound/files/a.wav")])])
+    assert media_files(build_plan(show).relative_to_media_dir()) == ["a.wav"]
+
+
+def test_media_folder_warns_for_files_outside_it():
+    show = show_of(AudioCue(number="1", file="fx/boom.wav"), AudioCue(number="2", file="fx/boom.wav"))
+    plan = build_plan(show).relative_to_media_dir()
+    assert media_files(plan) == ["../fx/boom.wav", "../fx/boom.wav"]
+    assert plan.warnings == ["fx/boom.wav is outside media_dir 'media'; it will be looked for at ../fx/boom.wav from the media folder"]
+
+
+def test_media_folder_script():
+    show = show_of(AudioCue(file="media/a.wav"))
+    asked, _ = to_applescript(show, relative_to="media")
+    assert 'choose folder with prompt "Choose the media folder:"' in asked
+    assert 'my mediaFile("a.wav")' in asked
+    given, _ = to_applescript(show, media_root="/Volumes/SFX", relative_to="media")
+    assert 'property mediaRoot : "/Volumes/SFX/"' in given
+    assert "start from the media folder: /Volumes/SFX" in given
+
+
+def test_cli_media_folder(tmp_path):
+    out = tmp_path / "s.applescript"
+    assert main(["export", "qlab", str(TEST_SHOW), "-o", str(out), "--media-folder", "/Volumes/SFX"]) == 0
+    script = out.read_text()
+    assert 'my mediaFile("tone-stereo.wav")' in script and "/Volumes/SFX/" in script
+    assert main(["export", "qlab", str(TEST_SHOW), "-o", str(out), "--media-folder"]) == 0
+    assert "Choose the media folder" in out.read_text()
+
+
+def test_cli_media_options_exclusive(capsys):
+    with pytest.raises(SystemExit):
+        main(["export", "qlab", str(TEST_SHOW), "--media-root", "/a", "--media-folder", "/b"])
+
+
 def test_no_media_no_media_handler():
     script, _ = to_applescript(show_of(MemoCue()))
     assert "mediaRoot" not in script

@@ -76,7 +76,11 @@ def cmd_export(args: argparse.Namespace) -> int:
     show = _load(args.input)
     if show is None:
         return 1
-    script, plan = to_applescript(show, Path(args.input).parent, args.media_root)
+    if args.media_folder is not None:
+        root, relative_to = args.media_folder or None, "media"
+    else:
+        root, relative_to = args.media_root, "show"
+    script, plan = to_applescript(show, Path(args.input).parent, root, relative_to)
     if args.output == "-":
         sys.stdout.write(script)
     else:
@@ -143,9 +147,20 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("target", choices=["qlab"], help="qlab: an AppleScript that builds the cues in QLab 5")
     p.add_argument("input")
     p.add_argument("-o", "--output", default="-", help="output file, or - for standard output (default)")
-    p.add_argument(
+    where = p.add_mutually_exclusive_group()
+    where.add_argument(
         "--media-root",
-        help="the show folder's path on the Mac; if omitted, the script asks for it",
+        metavar="PATH",
+        help="the show folder's path on the Mac (media paths start there, as in the show); "
+        "if neither option is given, the script asks for the show folder",
+    )
+    where.add_argument(
+        "--media-folder",
+        metavar="PATH",
+        nargs="?",
+        const="",
+        help="point at the media folder itself (the show's media_dir) instead; "
+        "without a PATH, the script asks for it",
     )
     p.set_defaults(func=cmd_export)
 

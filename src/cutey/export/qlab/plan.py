@@ -18,7 +18,9 @@ How the show maps onto QLab:
 
 from __future__ import annotations
 
+import dataclasses
 import math
+import posixpath
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -151,6 +153,32 @@ class QLabPlan:
     patches: list[QLabPatch]
     warnings: list[str]
     cue_count: int
+    media_dir: str = "media"
+    """The show's media_dir, for rebasing paths onto a media folder."""
+
+    def relative_to_media_dir(self) -> QLabPlan:
+        """A copy whose media paths start at the show's media_dir, not the show folder.
+
+        media/thunder.wav -> thunder.wav. A path outside media_dir keeps its
+        place relative to it (fx/boom.wav -> ../fx/boom.wav), with a warning.
+        """
+        base = posixpath.normpath(self.media_dir)
+        steps: list[Step] = []
+        warnings = list(self.warnings)
+        warned: set[str] = set()
+        for step in self.steps:
+            if isinstance(step, SetProperty) and isinstance(step.value, MediaFile):
+                path = step.value.path
+                rel = posixpath.relpath(posixpath.normpath(path), base)
+                if rel.startswith("..") and path not in warned:
+                    warned.add(path)
+                    warnings.append(
+                        f"{path} is outside media_dir {self.media_dir!r}; it will be looked "
+                        f"for at {rel} from the media folder"
+                    )
+                step = dataclasses.replace(step, value=MediaFile(rel))
+            steps.append(step)
+        return dataclasses.replace(self, steps=steps, warnings=warnings)
 
     @property
     def uses_media(self) -> bool:
@@ -286,6 +314,7 @@ class _Builder:
             patches=self.patches,
             warnings=self.warnings,
             cue_count=len(cues),
+            media_dir=self.show.media_dir,
         )
 
     def place(self, cues: list[Cue], parent: str) -> None:

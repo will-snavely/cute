@@ -8,6 +8,7 @@ media lives) unless one was given when exporting.
 from __future__ import annotations
 
 import math
+from typing import Literal
 
 from cutey.export.qlab.plan import (
     Comment,
@@ -24,6 +25,9 @@ from cutey.export.qlab.plan import (
 )
 
 APP_ID = "com.figure53.QLab.5"
+
+RelativeTo = Literal["show", "media"]
+"""What the media paths in a script start from: the show folder or the media folder."""
 
 SILENT_DB = -120
 """Written for -inf: QLab treats levels below its minimum as silent."""
@@ -98,12 +102,15 @@ def value(v: Value) -> str:
     raise TypeError(f"can't write {v!r} as AppleScript")
 
 
-def render(plan: QLabPlan, media_root: str | None = None) -> str:
+def render(plan: QLabPlan, media_root: str | None = None, relative_to: RelativeTo = "show") -> str:
     """The AppleScript for a plan.
 
-    ``media_root`` is the show folder's path on the Mac. If omitted and the
-    show uses media, the script asks for the folder when it runs.
+    ``media_root`` is the path on the Mac that the plan's media paths start
+    from: the show folder, or with ``relative_to="media"`` the media folder
+    (use a plan from ``QLabPlan.relative_to_media_dir``). If omitted and the
+    show uses media, the script asks for that folder when it runs.
     """
+    folder = "media folder" if relative_to == "media" else "show folder"
     out: list[str] = []
     w = out.append
 
@@ -111,6 +118,9 @@ def render(plan: QLabPlan, media_root: str | None = None) -> str:
     w("--")
     w("-- Run with an empty QLab 5 workspace in front (File > New Workspace).")
     w("-- The script adds new cue lists and cues to that workspace.")
+    if plan.uses_media:
+        w(f"-- Media paths below start from the {folder}"
+          + (f": {media_root}" if media_root else "; the script asks for it when run."))
     sheet = plan.setup_sheet()
     if sheet:
         w("--")
@@ -133,7 +143,12 @@ def render(plan: QLabPlan, media_root: str | None = None) -> str:
         w("end mediaFile")
         w("")
         w('if mediaRoot is "" then')
-        w('\tset mediaRoot to POSIX path of (choose folder with prompt "Choose the show folder (the folder the media paths start from):")')
+        prompt = (
+            "Choose the media folder:"
+            if relative_to == "media"
+            else "Choose the show folder (the folder containing the show file and its media folder):"
+        )
+        w(f"\tset mediaRoot to POSIX path of (choose folder with prompt {string(prompt)})")
         w("end if")
         w("")
 

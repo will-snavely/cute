@@ -2,6 +2,7 @@
 --
 -- Run with an empty QLab 5 workspace in front (File > New Workspace).
 -- The script adds new cue lists and cues to that workspace.
+-- Media paths below start from the show folder; the script asks for it when run.
 --
 -- Before running, set up these patches in QLab:
 --   Audio output patches (Workspace Settings > Audio):
@@ -21,7 +22,7 @@ on mediaFile(relativePath)
 end mediaFile
 
 if mediaRoot is "" then
-	set mediaRoot to POSIX path of (choose folder with prompt "Choose the show folder (the folder the media paths start from):")
+	set mediaRoot to POSIX path of (choose folder with prompt "Choose the show folder (the folder containing the show file and its media folder):")
 end if
 
 set problems to {}

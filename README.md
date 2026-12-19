@@ -26,7 +26,9 @@ cutey export qlab show.yaml -o show.applescript   # script that builds the cues 
 
 Run the exported script on the Mac in Script Editor, with an empty QLab 5
 workspace in front. It asks for the show folder so it can find the media
-(or pass `--media-root /path/on/the/mac`). The patches it needs and anything
+(or pass `--media-root /path/on/the/mac`). If the media lives somewhere
+else, point at the media folder itself with `--media-folder /Volumes/SFX`,
+or `--media-folder` alone to have the script ask for it. The patches it needs and anything
 it couldn't do are listed at the top of the script.
 [examples/qlab-test/](examples/qlab-test/) is a test show with a checklist.
 
