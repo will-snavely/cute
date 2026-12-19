@@ -257,6 +257,11 @@ class _Builder:
             self.steps.append(MakeCueList(var))
             if cue_list.name:
                 self.set(var, "name", cue_list.name)
+            if cue_list.timecode is not None:
+                self.warnings.append(
+                    f"cue list {cue_list.name or cue_list.id!r}: timecode settings aren't "
+                    "exported to QLab yet; set them by hand"
+                )
 
         cues = list(self.show.walk())
         for i, cue in enumerate(cues, 1):
@@ -312,9 +317,21 @@ class _Builder:
         if cue.pre_wait:
             self.set(var, "pre_wait", cue.pre_wait)
         if cue.post_wait:
-            self.set(var, "post_wait", cue.post_wait)
+            if cue.continue_mode is ContinueMode.AUTO_FOLLOW:
+                self.warn(
+                    cue,
+                    "QLab can't wait after an auto-follow; the post wait was left out "
+                    "(give the next cue a pre wait instead)",
+                )
+            else:
+                self.set(var, "post_wait", cue.post_wait)
         if cue.continue_mode in _CONTINUE:
             self.set(var, "continue_mode", Enum(_CONTINUE[cue.continue_mode]))
+        if cue.triggers:
+            kinds = ", ".join(sorted({t.type for t in cue.triggers}))
+            self.warn(cue, f"triggers ({kinds}) aren't exported to QLab yet; set them by hand")
+        if cue.retrigger is not None:
+            self.warn(cue, "retrigger isn't exported to QLab yet; set the second trigger by hand")
 
         if isinstance(cue, WaitCue):
             self.set(var, "duration", cue.duration)

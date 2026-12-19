@@ -1,107 +1,45 @@
-"""Base classes shared by every model object."""
+"""Fields and behavior shared by every cue."""
 
 from __future__ import annotations
 
-import uuid
 from enum import StrEnum
-from typing import Any, ClassVar
+from typing import ClassVar
 
-from pydantic import (
-    BaseModel,
-    ConfigDict,
-    Field,
-    SerializationInfo,
-    SerializerFunctionWrapHandler,
-    model_serializer,
-    model_validator,
-)
+from pydantic import Field
 
+from cutey.model.base_model import EXTENSION_PREFIX, CuteyModel, new_id
+from cutey.model.triggers import Retrigger, Trigger
 from cutey.units import CueId, CueNumber, Duration
 
-EXTENSION_PREFIX = "x-"
-
-
-def new_id() -> str:
-    return str(uuid.uuid4())
-
-
-def _extension_schema(schema: dict[str, Any]) -> None:
-    schema["additionalProperties"] = False
-    schema["patternProperties"] = {f"^{EXTENSION_PREFIX}": {}}
-
-
-class CuteyModel(BaseModel):
-    """Base for every model object.
-
-    Unknown keys are rejected (so typos are caught), except vendor extensions
-    whose names start with ``x-``, e.g. ``x-qlab``. Adapters use extensions to
-    carry tool-specific data through a round trip untouched.
-    """
-
-    model_config = ConfigDict(
-        extra="allow",
-        validate_by_name=True,
-        validate_by_alias=True,
-        serialize_by_alias=True,
-        coerce_numbers_to_str=True,
-        json_schema_extra=_extension_schema,
-    )
-
-    # Fields written out even when they hold their default value, in this
-    # order, at the top of the object.
-    dump_first: ClassVar[tuple[str, ...]] = ()
-
-    @model_validator(mode="after")
-    def check_extension_keys(self) -> CuteyModel:
-        unknown = [k for k in self.__pydantic_extra__ or {} if not k.startswith(EXTENSION_PREFIX)]
-        if unknown:
-            names = ", ".join(repr(k) for k in sorted(unknown))
-            raise ValueError(
-                f"unknown field(s) {names}; vendor-specific data must use an "
-                f"'{EXTENSION_PREFIX}' prefix, e.g. 'x-qlab'"
-            )
-        return self
-
-    @model_serializer(mode="wrap")
-    def serialize_model(
-        self, handler: SerializerFunctionWrapHandler, info: SerializationInfo
-    ) -> Any:
-        data = handler(self)
-        if not self.dump_first or not isinstance(data, dict):
-            return data
-        head = {name: data.get(name, getattr(self, name)) for name in self.dump_first}
-        return head | {k: v for k, v in data.items() if k not in head}
-
-    @property
-    def extensions(self) -> dict[str, Any]:
-        """Vendor extension data, keyed by vendor name without the prefix."""
-        return {
-            k.removeprefix(EXTENSION_PREFIX): v
-            for k, v in (self.__pydantic_extra__ or {}).items()
-        }
-
-    def extension(self, vendor: str) -> Any:
-        return (self.__pydantic_extra__ or {}).get(EXTENSION_PREFIX + vendor)
-
-    def set_extension(self, vendor: str, data: Any) -> None:
-        if self.__pydantic_extra__ is None:
-            self.__pydantic_extra__ = {}
-        self.__pydantic_extra__[EXTENSION_PREFIX + vendor] = data
+__all__ = [
+    "EXTENSION_PREFIX",
+    "ContinueMode",
+    "CueBase",
+    "CuteyModel",
+    "TargetingCue",
+    "new_id",
+]
 
 
 class ContinueMode(StrEnum):
-    """What happens after a cue is started."""
+    """Whether starting this cue also starts the cue after it, and when."""
 
     NONE = "none"
-    """Stop and wait for the next GO."""
+    """The next cue waits for a GO."""
     AUTO_CONTINUE = "auto_continue"
-    """Start the next cue once this cue's post-wait has elapsed."""
+    """The next cue starts post_wait seconds after this cue starts.
+    (A lighting console's follow time.)"""
     AUTO_FOLLOW = "auto_follow"
-    """Start the next cue when this cue finishes."""
+    """The next cue starts post_wait seconds after this cue ends.
+    (A lighting console's hang time.)"""
 
 
 class CueBase(CuteyModel):
-    """Fields shared by every kind of cue."""
+    """Fields shared by every kind of cue.
+
+    A cue starts when the operator GOes on it, when the cue before it
+    continues into it, or when one of its triggers fires.
+    """
 
     dump_first: ClassVar[tuple[str, ...]] = ("type", "id")
 
@@ -112,9 +50,19 @@ class CueBase(CuteyModel):
     color: str | None = Field(None, description="A color name or #rrggbb.")
     armed: bool = True
     flagged: bool = False
-    pre_wait: Duration = 0.0
-    post_wait: Duration = 0.0
+    pre_wait: Duration = Field(0.0, description="Delay between the cue starting and it taking effect.")
+    post_wait: Duration = Field(
+        0.0,
+        description="With continue: how long until the next cue starts, counted from this cue's "
+        "start (auto_continue) or end (auto_follow).",
+    )
     continue_mode: ContinueMode = Field(ContinueMode.NONE, alias="continue")
+    triggers: list[Trigger] = Field(
+        default_factory=list, description="Other things that start this cue; any one is enough."
+    )
+    retrigger: Retrigger | None = Field(
+        None, description="What happens if the cue is started while running. The tool's default if omitted."
+    )
 
     def label(self) -> str:
         """A short description for messages: 'cue 12' or 'memo cue <id>'."""

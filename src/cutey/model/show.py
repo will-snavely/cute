@@ -8,8 +8,9 @@ from typing import ClassVar, Literal
 from pydantic import Field, model_validator
 
 from cutey.model.audio import AudioCue, AudioSetup
-from cutey.model.base import CuteyModel, new_id
+from cutey.model.base import ContinueMode, CuteyModel, new_id
 from cutey.model.cues import Cue, FadeCue, GroupCue, iter_cues
+from cutey.model.triggers import CueTrigger, TimecodeSettings, TimecodeTrigger, timecode_frames
 from cutey.units import CueId
 
 FORMAT_VERSION = 1
@@ -22,6 +23,9 @@ class CueList(CuteyModel):
 
     id: CueId = Field(default_factory=new_id)
     name: str = ""
+    timecode: TimecodeSettings | None = Field(
+        None, description="Timecode input for this list's timecode triggers."
+    )
     cues: list[Cue] = Field(default_factory=list)
 
     def walk(self) -> Iterator[Cue]:
@@ -89,8 +93,84 @@ class Show(CuteyModel):
             elif target not in ids:
                 problems.append(f"{cue.label()} targets unknown id {target!r}")
 
+        problems.extend(self._trigger_problems())
         problems.extend(self._audio_problems())
         return problems
+
+    def warnings(self) -> list[str]:
+        """Things that are allowed but probably mistakes (empty if none)."""
+        return self._trigger_loops()
+
+    def sequences(self) -> Iterator[list[Cue]]:
+        """Every run of cues the playhead steps through: each list, and each group's cues."""
+        for cue_list in self.cue_lists:
+            yield cue_list.cues
+        for cue in self.walk():
+            if isinstance(cue, GroupCue):
+                yield cue.cues
+
+    def _trigger_problems(self) -> list[str]:
+        problems: list[str] = []
+        cue_ids = {cue.id for cue in self.walk()}
+        for cue_list in self.cue_lists:
+            for cue in cue_list.walk():
+                for trigger in cue.triggers:
+                    if isinstance(trigger, CueTrigger):
+                        if trigger.cue == cue.id:
+                            problems.append(f"{cue.label()} has a cue trigger on itself")
+                        elif trigger.cue not in cue_ids:
+                            problems.append(f"{cue.label()} has a cue trigger on unknown cue {trigger.cue!r}")
+                    elif isinstance(trigger, TimecodeTrigger):
+                        settings = cue_list.timecode
+                        if settings is None:
+                            problems.append(
+                                f"{cue.label()} has a timecode trigger, but its cue list "
+                                f"{cue_list.name or cue_list.id!r} has no timecode settings"
+                            )
+                        elif timecode_frames(trigger.time) >= settings.frames_per_second:
+                            problems.append(
+                                f"{cue.label()}: timecode {trigger.time} has more frames than "
+                                f"{settings.fps:g} fps allows"
+                            )
+        return problems
+
+    def _trigger_loops(self) -> list[str]:
+        """Cycles of cues starting each other through continue modes and cue triggers."""
+        starts: dict[str, list[str]] = {}  # cue id -> ids of cues it starts
+        for sequence in self.sequences():
+            for cue, following in zip(sequence, sequence[1:]):
+                if cue.continue_mode is not ContinueMode.NONE:
+                    starts.setdefault(cue.id, []).append(following.id)
+        for cue in self.walk():
+            for trigger in cue.triggers:
+                if isinstance(trigger, CueTrigger):
+                    starts.setdefault(trigger.cue, []).append(cue.id)
+
+        labels = {cue.id: cue.label() for cue in self.walk()}
+        loops: list[str] = []
+        seen: set[frozenset[str]] = set()
+        state: dict[str, int] = {}  # 1 = on the current path, 2 = finished
+        path: list[str] = []
+
+        def visit(id: str) -> None:
+            state[id] = 1
+            path.append(id)
+            for nxt in starts.get(id, []):
+                if state.get(nxt) == 1:
+                    cycle = path[path.index(nxt):]
+                    if frozenset(cycle) not in seen:
+                        seen.add(frozenset(cycle))
+                        chain = " -> ".join(labels[i] for i in [*cycle, nxt])
+                        loops.append(f"these cues start each other in a loop: {chain}")
+                elif nxt not in state:
+                    visit(nxt)
+            path.pop()
+            state[id] = 2
+
+        for id in list(starts):
+            if id not in state:
+                visit(id)
+        return loops
 
     def _audio_problems(self) -> list[str]:
         problems: list[str] = []

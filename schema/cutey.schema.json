@@ -68,7 +68,7 @@
             }
           ],
           "default": 0.0,
-          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "description": "Delay between the cue starting and it taking effect.",
           "title": "Pre Wait"
         },
         "post_wait": {
@@ -82,12 +82,62 @@
             }
           ],
           "default": 0.0,
-          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "description": "With continue: how long until the next cue starts, counted from this cue's start (auto_continue) or end (auto_follow).",
           "title": "Post Wait"
         },
         "continue": {
           "$ref": "#/$defs/ContinueMode",
           "default": "none"
+        },
+        "triggers": {
+          "description": "Other things that start this cue; any one is enough.",
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "cue": "#/$defs/CueTrigger",
+                "hotkey": "#/$defs/HotkeyTrigger",
+                "midi": "#/$defs/MidiTrigger",
+                "osc": "#/$defs/OscTrigger",
+                "timecode": "#/$defs/TimecodeTrigger",
+                "wall_clock": "#/$defs/WallClockTrigger"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/HotkeyTrigger"
+              },
+              {
+                "$ref": "#/$defs/MidiTrigger"
+              },
+              {
+                "$ref": "#/$defs/TimecodeTrigger"
+              },
+              {
+                "$ref": "#/$defs/WallClockTrigger"
+              },
+              {
+                "$ref": "#/$defs/OscTrigger"
+              },
+              {
+                "$ref": "#/$defs/CueTrigger"
+              }
+            ]
+          },
+          "title": "Triggers",
+          "type": "array"
+        },
+        "retrigger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Retrigger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What happens if the cue is started while running. The tool's default if omitted."
         },
         "type": {
           "const": "audio",
@@ -336,13 +386,21 @@
       "type": "object"
     },
     "ContinueMode": {
-      "description": "What happens after a cue is started.",
+      "description": "Whether starting this cue also starts the cue after it, and when.",
       "enum": [
         "none",
         "auto_continue",
         "auto_follow"
       ],
       "title": "ContinueMode",
+      "type": "string"
+    },
+    "CueEvent": {
+      "enum": [
+        "start",
+        "end"
+      ],
+      "title": "CueEvent",
       "type": "string"
     },
     "CueList": {
@@ -362,6 +420,18 @@
           "default": "",
           "title": "Name",
           "type": "string"
+        },
+        "timecode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TimecodeSettings"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Timecode input for this list's timecode triggers."
         },
         "cues": {
           "items": {
@@ -410,6 +480,50 @@
         }
       },
       "title": "CueList",
+      "type": "object"
+    },
+    "CueTrigger": {
+      "additionalProperties": false,
+      "description": "Fires a time after another cue starts or ends.\n\nUnlike ``continue``, which links a cue to the one after it, this can\nlink any two cues.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "type": {
+          "const": "cue",
+          "default": "cue",
+          "title": "Type",
+          "type": "string"
+        },
+        "cue": {
+          "minLength": 1,
+          "pattern": "^\\S+$",
+          "title": "Cue",
+          "type": "string"
+        },
+        "event": {
+          "$ref": "#/$defs/CueEvent",
+          "default": "end"
+        },
+        "offset": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "title": "Offset"
+        }
+      },
+      "required": [
+        "cue"
+      ],
+      "title": "CueTrigger",
       "type": "object"
     },
     "FadeCue": {
@@ -479,7 +593,7 @@
             }
           ],
           "default": 0.0,
-          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "description": "Delay between the cue starting and it taking effect.",
           "title": "Pre Wait"
         },
         "post_wait": {
@@ -493,12 +607,62 @@
             }
           ],
           "default": 0.0,
-          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "description": "With continue: how long until the next cue starts, counted from this cue's start (auto_continue) or end (auto_follow).",
           "title": "Post Wait"
         },
         "continue": {
           "$ref": "#/$defs/ContinueMode",
           "default": "none"
+        },
+        "triggers": {
+          "description": "Other things that start this cue; any one is enough.",
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "cue": "#/$defs/CueTrigger",
+                "hotkey": "#/$defs/HotkeyTrigger",
+                "midi": "#/$defs/MidiTrigger",
+                "osc": "#/$defs/OscTrigger",
+                "timecode": "#/$defs/TimecodeTrigger",
+                "wall_clock": "#/$defs/WallClockTrigger"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/HotkeyTrigger"
+              },
+              {
+                "$ref": "#/$defs/MidiTrigger"
+              },
+              {
+                "$ref": "#/$defs/TimecodeTrigger"
+              },
+              {
+                "$ref": "#/$defs/WallClockTrigger"
+              },
+              {
+                "$ref": "#/$defs/OscTrigger"
+              },
+              {
+                "$ref": "#/$defs/CueTrigger"
+              }
+            ]
+          },
+          "title": "Triggers",
+          "type": "array"
+        },
+        "retrigger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Retrigger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What happens if the cue is started while running. The tool's default if omitted."
         },
         "target": {
           "description": "Id of the cue or cue list this cue acts on.",
@@ -673,7 +837,7 @@
             }
           ],
           "default": 0.0,
-          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "description": "Delay between the cue starting and it taking effect.",
           "title": "Pre Wait"
         },
         "post_wait": {
@@ -687,12 +851,62 @@
             }
           ],
           "default": 0.0,
-          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "description": "With continue: how long until the next cue starts, counted from this cue's start (auto_continue) or end (auto_follow).",
           "title": "Post Wait"
         },
         "continue": {
           "$ref": "#/$defs/ContinueMode",
           "default": "none"
+        },
+        "triggers": {
+          "description": "Other things that start this cue; any one is enough.",
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "cue": "#/$defs/CueTrigger",
+                "hotkey": "#/$defs/HotkeyTrigger",
+                "midi": "#/$defs/MidiTrigger",
+                "osc": "#/$defs/OscTrigger",
+                "timecode": "#/$defs/TimecodeTrigger",
+                "wall_clock": "#/$defs/WallClockTrigger"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/HotkeyTrigger"
+              },
+              {
+                "$ref": "#/$defs/MidiTrigger"
+              },
+              {
+                "$ref": "#/$defs/TimecodeTrigger"
+              },
+              {
+                "$ref": "#/$defs/WallClockTrigger"
+              },
+              {
+                "$ref": "#/$defs/OscTrigger"
+              },
+              {
+                "$ref": "#/$defs/CueTrigger"
+              }
+            ]
+          },
+          "title": "Triggers",
+          "type": "array"
+        },
+        "retrigger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Retrigger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What happens if the cue is started while running. The tool's default if omitted."
         },
         "type": {
           "const": "group",
@@ -764,6 +978,30 @@
       "title": "GroupMode",
       "type": "string"
     },
+    "HotkeyTrigger": {
+      "additionalProperties": false,
+      "description": "Fires when a key (with optional modifiers) is pressed: 'shift+t', 'f5', 'space'.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "type": {
+          "const": "hotkey",
+          "default": "hotkey",
+          "title": "Type",
+          "type": "string"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "title": "HotkeyTrigger",
+      "type": "object"
+    },
     "MemoCue": {
       "additionalProperties": false,
       "description": "Does nothing; holds a note for the operator.",
@@ -831,7 +1069,7 @@
             }
           ],
           "default": 0.0,
-          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "description": "Delay between the cue starting and it taking effect.",
           "title": "Pre Wait"
         },
         "post_wait": {
@@ -845,12 +1083,62 @@
             }
           ],
           "default": 0.0,
-          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "description": "With continue: how long until the next cue starts, counted from this cue's start (auto_continue) or end (auto_follow).",
           "title": "Post Wait"
         },
         "continue": {
           "$ref": "#/$defs/ContinueMode",
           "default": "none"
+        },
+        "triggers": {
+          "description": "Other things that start this cue; any one is enough.",
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "cue": "#/$defs/CueTrigger",
+                "hotkey": "#/$defs/HotkeyTrigger",
+                "midi": "#/$defs/MidiTrigger",
+                "osc": "#/$defs/OscTrigger",
+                "timecode": "#/$defs/TimecodeTrigger",
+                "wall_clock": "#/$defs/WallClockTrigger"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/HotkeyTrigger"
+              },
+              {
+                "$ref": "#/$defs/MidiTrigger"
+              },
+              {
+                "$ref": "#/$defs/TimecodeTrigger"
+              },
+              {
+                "$ref": "#/$defs/WallClockTrigger"
+              },
+              {
+                "$ref": "#/$defs/OscTrigger"
+              },
+              {
+                "$ref": "#/$defs/CueTrigger"
+              }
+            ]
+          },
+          "title": "Triggers",
+          "type": "array"
+        },
+        "retrigger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Retrigger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What happens if the cue is started while running. The tool's default if omitted."
         },
         "type": {
           "const": "memo",
@@ -860,6 +1148,193 @@
         }
       },
       "title": "MemoCue",
+      "type": "object"
+    },
+    "MidiMessage": {
+      "enum": [
+        "note_on",
+        "note_off",
+        "control_change",
+        "program_change",
+        "pitch_bend"
+      ],
+      "title": "MidiMessage",
+      "type": "string"
+    },
+    "MidiTrigger": {
+      "additionalProperties": false,
+      "description": "Fires on an incoming MIDI message.\n\nFields by message: note_on / note_off take ``note`` and optional\n``velocity``; control_change takes ``controller`` and optional ``value``;\nprogram_change takes ``program``; pitch_bend takes optional ``value``\n(0-16383). Values run 0-127 and may be a number, 'any' or {min, max}.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "type": {
+          "const": "midi",
+          "default": "midi",
+          "title": "Type",
+          "type": "string"
+        },
+        "message": {
+          "$ref": "#/$defs/MidiMessage"
+        },
+        "channel": {
+          "anyOf": [
+            {
+              "maximum": 16,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "const": "any",
+              "type": "string"
+            }
+          ],
+          "default": "any",
+          "title": "Channel"
+        },
+        "device": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Only from this MIDI device; any device if omitted.",
+          "title": "Device"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "const": "any",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/ValueRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "velocity": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "const": "any",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/ValueRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Velocity"
+        },
+        "controller": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "const": "any",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/ValueRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Controller"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "const": "any",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/ValueRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "program": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "const": "any",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/ValueRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Program"
+        }
+      },
+      "required": [
+        "message"
+      ],
+      "title": "MidiTrigger",
+      "type": "object"
+    },
+    "OscTrigger": {
+      "additionalProperties": false,
+      "description": "Fires when an OSC message arrives at an address.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "type": {
+          "const": "osc",
+          "default": "osc",
+          "title": "Type",
+          "type": "string"
+        },
+        "address": {
+          "pattern": "^/\\S*$",
+          "title": "Address",
+          "type": "string"
+        }
+      },
+      "required": [
+        "address"
+      ],
+      "title": "OscTrigger",
       "type": "object"
     },
     "PauseCue": {
@@ -929,7 +1404,7 @@
             }
           ],
           "default": 0.0,
-          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "description": "Delay between the cue starting and it taking effect.",
           "title": "Pre Wait"
         },
         "post_wait": {
@@ -943,12 +1418,62 @@
             }
           ],
           "default": 0.0,
-          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "description": "With continue: how long until the next cue starts, counted from this cue's start (auto_continue) or end (auto_follow).",
           "title": "Post Wait"
         },
         "continue": {
           "$ref": "#/$defs/ContinueMode",
           "default": "none"
+        },
+        "triggers": {
+          "description": "Other things that start this cue; any one is enough.",
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "cue": "#/$defs/CueTrigger",
+                "hotkey": "#/$defs/HotkeyTrigger",
+                "midi": "#/$defs/MidiTrigger",
+                "osc": "#/$defs/OscTrigger",
+                "timecode": "#/$defs/TimecodeTrigger",
+                "wall_clock": "#/$defs/WallClockTrigger"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/HotkeyTrigger"
+              },
+              {
+                "$ref": "#/$defs/MidiTrigger"
+              },
+              {
+                "$ref": "#/$defs/TimecodeTrigger"
+              },
+              {
+                "$ref": "#/$defs/WallClockTrigger"
+              },
+              {
+                "$ref": "#/$defs/OscTrigger"
+              },
+              {
+                "$ref": "#/$defs/CueTrigger"
+              }
+            ]
+          },
+          "title": "Triggers",
+          "type": "array"
+        },
+        "retrigger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Retrigger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What happens if the cue is started while running. The tool's default if omitted."
         },
         "target": {
           "description": "Id of the cue or cue list this cue acts on.",
@@ -969,6 +1494,19 @@
       ],
       "title": "PauseCue",
       "type": "object"
+    },
+    "Retrigger": {
+      "description": "What a cue does if started again while it is still running.",
+      "enum": [
+        "none",
+        "restart",
+        "stop",
+        "pause",
+        "fade_and_stop",
+        "devamp"
+      ],
+      "title": "Retrigger",
+      "type": "string"
     },
     "Send": {
       "additionalProperties": false,
@@ -1098,7 +1636,7 @@
             }
           ],
           "default": 0.0,
-          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "description": "Delay between the cue starting and it taking effect.",
           "title": "Pre Wait"
         },
         "post_wait": {
@@ -1112,12 +1650,62 @@
             }
           ],
           "default": 0.0,
-          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "description": "With continue: how long until the next cue starts, counted from this cue's start (auto_continue) or end (auto_follow).",
           "title": "Post Wait"
         },
         "continue": {
           "$ref": "#/$defs/ContinueMode",
           "default": "none"
+        },
+        "triggers": {
+          "description": "Other things that start this cue; any one is enough.",
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "cue": "#/$defs/CueTrigger",
+                "hotkey": "#/$defs/HotkeyTrigger",
+                "midi": "#/$defs/MidiTrigger",
+                "osc": "#/$defs/OscTrigger",
+                "timecode": "#/$defs/TimecodeTrigger",
+                "wall_clock": "#/$defs/WallClockTrigger"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/HotkeyTrigger"
+              },
+              {
+                "$ref": "#/$defs/MidiTrigger"
+              },
+              {
+                "$ref": "#/$defs/TimecodeTrigger"
+              },
+              {
+                "$ref": "#/$defs/WallClockTrigger"
+              },
+              {
+                "$ref": "#/$defs/OscTrigger"
+              },
+              {
+                "$ref": "#/$defs/CueTrigger"
+              }
+            ]
+          },
+          "title": "Triggers",
+          "type": "array"
+        },
+        "retrigger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Retrigger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What happens if the cue is started while running. The tool's default if omitted."
         },
         "target": {
           "description": "Id of the cue or cue list this cue acts on.",
@@ -1206,7 +1794,7 @@
             }
           ],
           "default": 0.0,
-          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "description": "Delay between the cue starting and it taking effect.",
           "title": "Pre Wait"
         },
         "post_wait": {
@@ -1220,12 +1808,62 @@
             }
           ],
           "default": 0.0,
-          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "description": "With continue: how long until the next cue starts, counted from this cue's start (auto_continue) or end (auto_follow).",
           "title": "Post Wait"
         },
         "continue": {
           "$ref": "#/$defs/ContinueMode",
           "default": "none"
+        },
+        "triggers": {
+          "description": "Other things that start this cue; any one is enough.",
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "cue": "#/$defs/CueTrigger",
+                "hotkey": "#/$defs/HotkeyTrigger",
+                "midi": "#/$defs/MidiTrigger",
+                "osc": "#/$defs/OscTrigger",
+                "timecode": "#/$defs/TimecodeTrigger",
+                "wall_clock": "#/$defs/WallClockTrigger"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/HotkeyTrigger"
+              },
+              {
+                "$ref": "#/$defs/MidiTrigger"
+              },
+              {
+                "$ref": "#/$defs/TimecodeTrigger"
+              },
+              {
+                "$ref": "#/$defs/WallClockTrigger"
+              },
+              {
+                "$ref": "#/$defs/OscTrigger"
+              },
+              {
+                "$ref": "#/$defs/CueTrigger"
+              }
+            ]
+          },
+          "title": "Triggers",
+          "type": "array"
+        },
+        "retrigger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Retrigger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What happens if the cue is started while running. The tool's default if omitted."
         },
         "target": {
           "description": "Id of the cue or cue list this cue acts on.",
@@ -1245,6 +1883,91 @@
         "target"
       ],
       "title": "StopCue",
+      "type": "object"
+    },
+    "TimecodeSettings": {
+      "additionalProperties": false,
+      "description": "Where a cue list reads timecode from, for its cues' timecode triggers.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "source": {
+          "default": "ltc",
+          "enum": [
+            "ltc",
+            "mtc"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "fps": {
+          "default": 30.0,
+          "description": "One of 23.976, 24, 25, 29.97, 30.",
+          "title": "Fps",
+          "type": "number"
+        },
+        "drop_frame": {
+          "default": false,
+          "title": "Drop Frame",
+          "type": "boolean"
+        }
+      },
+      "title": "TimecodeSettings",
+      "type": "object"
+    },
+    "TimecodeTrigger": {
+      "additionalProperties": false,
+      "description": "Fires when the cue list's timecode reaches a time.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "type": {
+          "const": "timecode",
+          "default": "timecode",
+          "title": "Type",
+          "type": "string"
+        },
+        "time": {
+          "title": "Time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "time"
+      ],
+      "title": "TimecodeTrigger",
+      "type": "object"
+    },
+    "ValueRange": {
+      "additionalProperties": false,
+      "description": "Matches values from min to max, inclusive.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "min": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Min",
+          "type": "integer"
+        },
+        "max": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max"
+        }
+      },
+      "title": "ValueRange",
       "type": "object"
     },
     "WaitCue": {
@@ -1314,7 +2037,7 @@
             }
           ],
           "default": 0.0,
-          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "description": "Delay between the cue starting and it taking effect.",
           "title": "Pre Wait"
         },
         "post_wait": {
@@ -1328,12 +2051,62 @@
             }
           ],
           "default": 0.0,
-          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "description": "With continue: how long until the next cue starts, counted from this cue's start (auto_continue) or end (auto_follow).",
           "title": "Post Wait"
         },
         "continue": {
           "$ref": "#/$defs/ContinueMode",
           "default": "none"
+        },
+        "triggers": {
+          "description": "Other things that start this cue; any one is enough.",
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "cue": "#/$defs/CueTrigger",
+                "hotkey": "#/$defs/HotkeyTrigger",
+                "midi": "#/$defs/MidiTrigger",
+                "osc": "#/$defs/OscTrigger",
+                "timecode": "#/$defs/TimecodeTrigger",
+                "wall_clock": "#/$defs/WallClockTrigger"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/HotkeyTrigger"
+              },
+              {
+                "$ref": "#/$defs/MidiTrigger"
+              },
+              {
+                "$ref": "#/$defs/TimecodeTrigger"
+              },
+              {
+                "$ref": "#/$defs/WallClockTrigger"
+              },
+              {
+                "$ref": "#/$defs/OscTrigger"
+              },
+              {
+                "$ref": "#/$defs/CueTrigger"
+              }
+            ]
+          },
+          "title": "Triggers",
+          "type": "array"
+        },
+        "retrigger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Retrigger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What happens if the cue is started while running. The tool's default if omitted."
         },
         "type": {
           "const": "wait",
@@ -1357,6 +2130,56 @@
         }
       },
       "title": "WaitCue",
+      "type": "object"
+    },
+    "WallClockTrigger": {
+      "additionalProperties": false,
+      "description": "Fires at a time of day, on given days or every day.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "type": {
+          "const": "wall_clock",
+          "default": "wall_clock",
+          "title": "Type",
+          "type": "string"
+        },
+        "time": {
+          "description": "HH:MM or HH:MM:SS, 24-hour.",
+          "title": "Time",
+          "type": "string"
+        },
+        "days": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "mon",
+                  "tue",
+                  "wed",
+                  "thu",
+                  "fri",
+                  "sat",
+                  "sun"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Every day if omitted.",
+          "title": "Days"
+        }
+      },
+      "required": [
+        "time"
+      ],
+      "title": "WallClockTrigger",
       "type": "object"
     }
   },

@@ -42,7 +42,8 @@ the main thing to report.
 - [ ] Cue 1: green, flagged, notes on two lines with the quotes and backslashes intact.
 - [ ] The unnumbered memo has no number and is disarmed.
 - [ ] Cue 4 auto-continues; cue 6 auto-follows, with a 0.5 s pre wait.
-- [ ] Cue 5 is a 2 s wait. Cue 9 has a 1 s post wait.
+- [ ] Cue 5 is a 2 s wait. Cue 9 has a 1 s post wait. (QLab 5 may have
+      dropped post wait; if the inspector has no post wait field, note that.)
 - [ ] Cue 2.1 loops forever. Cue 3.10 starts at 0.25 s, ends at 1.25 s, plays twice, rate 1.5, pitch not preserved.
 - [ ] Every audio cue uses Patch 1.
 

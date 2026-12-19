@@ -46,6 +46,8 @@ def cmd_validate(args: argparse.Namespace) -> int:
         else:
             count = sum(1 for _ in show.walk())
             print(f"{path}: ok ({len(show.cue_lists)} cue lists, {count} cues)")
+            for warning in show.warnings():
+                print(f"{path}: warning: {warning}")
             base = Path(path).parent
             for cue in show.walk():
                 if isinstance(cue, AudioCue) and not (base / cue.file).is_file():

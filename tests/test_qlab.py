@@ -57,10 +57,10 @@ def test_unnumbered_cue_clears_qlab_number():
 
 def test_common_properties():
     cue = MemoCue(number="1", name="n", notes="x", color="Red", armed=False, flagged=True,
-                  pre_wait=1, post_wait=2, continue_mode="auto_follow")
+                  pre_wait=1, post_wait=2, continue_mode="auto_continue")
     p = props(build_plan(show_of(cue)), "c1")
     assert p == {"number": "1", "name": "n", "notes": "x", "color": "red", "armed": False,
-                 "flagged": True, "pre_wait": 1, "post_wait": 2, "continue_mode": Enum("auto_follow")}
+                 "flagged": True, "pre_wait": 1, "post_wait": 2, "continue_mode": Enum("auto_continue")}
 
 
 def test_hex_color_warns():

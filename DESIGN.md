@@ -32,6 +32,36 @@ and each tool or format (QLab, Eos, Show Cue Systems, CSV, ...).
 - **Saved files leave out default values**, except `type` and `id` on cues,
   `id` on cue lists and `cutey` on the show.
 
+## How cues start
+
+A cue starts when the operator GOes on it, when the cue before it continues
+into it, or when any of its triggers fires.
+
+- **`continue`** links a cue to the next one in the same list or group:
+  - `auto_continue`: the next cue starts `post_wait` seconds after this
+    one **starts** (a lighting console's follow time).
+  - `auto_follow`: the next cue starts `post_wait` seconds after this one
+    **ends** (a console's hang time).
+- **`triggers`** is a list; any one firing starts the cue. Types:
+  `hotkey` (`key: shift+t`, normalized), `midi` (message, channel, and a
+  number / `any` / `{min, max}` match per value), `timecode`
+  (`HH:MM:SS:FF`, using the cue list's `timecode` settings), `wall_clock`
+  (time of day and optional days), `osc` (address), and `cue` (another
+  cue's `start` or `end`, plus an offset; any two cues, not only neighbors).
+- A trigger only starts its cue. Stopping or pausing is done by stop and
+  pause cues. Firing a triggered cue doesn't move the playhead.
+- **`retrigger`**: what a running cue does when started again: `none`,
+  `restart`, `stop`, `pause`, `fade_and_stop`, `devamp`. The tool's
+  default if omitted.
+- **Checks.** Errors: cue triggers on unknown cues or on themselves;
+  timecode triggers in a list without timecode settings, or with more
+  frames than its fps allows. Warnings (`Show.warnings()`, shown by
+  `cutey validate`): cues that start each other in a loop through
+  continue modes and cue triggers.
+- The QLab exporter doesn't export triggers, retrigger or timecode
+  settings yet; it warns about them. Their AppleScript names still need
+  confirming on a Mac.
+
 ## Audio
 
 - **Levels** are dB, `-inf` for silence. Files may write `-6`, `"-6dB"` or

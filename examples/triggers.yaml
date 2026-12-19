@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=../schema/cutey.schema.json
+#
+# Ways a cue can start, besides the operator pressing GO on it.
+cutey: 1
+title: Triggers example
+
+cue_lists:
+  - id: main
+    name: Main
+    timecode:                  # needed for the timecode trigger below
+      source: ltc
+      fps: 29.97
+      drop_frame: true
+    cues:
+      - type: memo
+        id: preset
+        number: "1"
+        name: Preset
+        continue: auto_continue
+        post_wait: 3           # cue 2 starts 3 s after this one starts (a "follow")
+
+      - type: memo
+        id: house-to-half
+        number: "2"
+        name: House to half
+        continue: auto_follow
+        post_wait: 1           # cue 3 starts 1 s after this one ends (a "hang")
+
+      - type: memo
+        id: house-out
+        number: "3"
+        name: House out
+
+      - type: memo
+        id: thunder
+        number: "10"
+        name: Thunder (spot effect)
+        retrigger: restart     # hitting it again starts it over
+        triggers:
+          - type: hotkey
+            key: shift+t
+          - type: midi
+            message: note_on
+            channel: 10
+            note: 38
+            velocity: {min: 1}  # any real hit, not a note-on with velocity 0
+          - type: osc
+            address: /show/thunder
+
+      - type: memo
+        id: rain
+        number: "11"
+        name: Rain, 2 s after the thunder ends
+        triggers:
+          - type: cue
+            cue: thunder
+            event: end
+            offset: 2s
+
+      - type: memo
+        id: song-hit
+        number: "20"
+        name: Hit on the downbeat
+        triggers:
+          - type: timecode
+            time: "01:00:32:15"
+
+      - type: memo
+        id: preshow-loop
+        number: "30"
+        name: Preshow announcement, Thursday to Saturday
+        triggers:
+          - type: wall_clock
+            time: "19:25"
+            days: [thu, fri, sat]
