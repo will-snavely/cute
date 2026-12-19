@@ -63,7 +63,7 @@ class CuteyModel(BaseModel):
         return self
 
     @model_serializer(mode="wrap")
-    def serialize_key_fields_first(
+    def serialize_model(
         self, handler: SerializerFunctionWrapHandler, info: SerializationInfo
     ) -> Any:
         data = handler(self)
@@ -121,3 +121,9 @@ class CueBase(CuteyModel):
         if self.number:
             return f"cue {self.number}"
         return f"{getattr(self, 'type', 'unknown')} cue {self.id!r}"
+
+
+class TargetingCue(CueBase):
+    """A cue that acts on another cue (or cue list)."""
+
+    target: CueId = Field(description="Id of the cue or cue list this cue acts on.")

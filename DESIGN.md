@@ -32,14 +32,53 @@ and each tool or format (QLab, Eos, Show Cue Systems, CSV, ...).
 - **Saved files leave out default values**, except `type` and `id` on cues,
   `id` on cue lists and `cutey` on the show.
 
+## Audio
+
+- **Levels** are dB, `-inf` for silence. Files may write `-6`, `"-6dB"` or
+  `"-inf"`. Anything above +24 dB is rejected, which catches levels written
+  as percentages.
+- **Routing has three layers:** file channels → (the cue's matrix) →
+  logical outputs → (device routes) → device channels.
+  - `audio.outputs` are logical outputs with named channels (`mains: [L, R]`)
+    and belong to the show's design. A channel is `mains.L`; a one-channel
+    output is just its id.
+  - `audio.devices` map outputs to physical device channels and belong to
+    the venue. A later option will load them from a separate venue file.
+- **Sends.** A cue's `outputs` maps output id → send. A send is a level
+  (`mains: -6`) or a level plus an explicit matrix
+  (`matrix: {L: {1: 0}, R: {2: 0}}`, i.e. output channel ← {file channel: dB}).
+  With no matrix, the default is: mono goes to every channel, several
+  channels into one are summed at -3 dB, otherwise channels pair up in order.
+  A cue with no `outputs` leaves routing to the tool's default.
+- **The default needs the file's channel count.** Give `file_channels` on
+  the cue, or exporters will read it from the file.
+- **Fades** are their own cue that targets an audio or group cue (QLab's
+  model). Only what a fade gives changes; leave a level out to leave it alone.
+  Adapters for tools that build fades into the faded cue can fold them in.
+- `cutey validate` warns about media files that are missing.
+
+## QLab 5: what scripting allows
+
+From QLab 5's AppleScript and OSC docs (December 2026):
+
+- AppleScript documents the cue properties we need: `q number`, `q name`,
+  `notes`, `continue mode`, `cue target`, `file target`, `start time`,
+  `end time`, `play count`, `infinite loop`, `rate`, `preserve pitch`,
+  `audio output patch name|number|id`, and
+  `setLevel cue row r column c db x`. In the matrix, row 0 holds the main and
+  output levels, column 0 holds the main and input levels, and rows 1.. ×
+  columns 1.. are the crosspoints from file channels to cue outputs.
+- The per-cue OSC property addresses weren't confirmed from the docs, so the
+  exporter starts with AppleScript; OSC comes after.
+- **Patches can't be configured by script.** A cue can choose a patch, but
+  the patch's device, cue output names and routing can't be set. The
+  exporter will print setup instructions for each patch instead.
+- Not found yet; check on a Mac: the fade cue's duration and curve
+  properties, and whether the integrated fade's in/out times can be set.
+
 ## Planned
 
-- **Units.** Audio levels in dB with `-inf`; light levels 0-100.
-- **Outputs.** Logical outputs (part of the show design) kept apart from
-  the physical patch (part of the venue), so a tour swaps only the patch.
-  Audio cues route file channels to outputs through a level matrix.
-- **Fades** are their own cue that targets another cue (QLab's model).
-  Adapters for tools that build fades into the faded cue can fold them in.
+- **Light levels** 0-100.
 - **Lighting** stays open to many setups. A `light` cue has three
   independent, optional parts:
   - `console`: zero or more triggers for external consoles
@@ -63,7 +102,8 @@ and each tool or format (QLab, Eos, Show Cue Systems, CSV, ...).
 
 0. Core model, basic cues (memo, wait, group, start, stop, pause), YAML/JSON,
    schema, validation, CLI. **Done.**
-1. Audio: audio and fade cues, outputs and patch, QLab exporter.
+1. Audio: audio and fade cues, outputs and devices (**model done**);
+   QLab exporter (next).
 2. Lighting: console triggers, then levels, then Eos export.
 3. Video: surfaces, geometry, video cues.
 4. More targets. Candidates: ETC Eos (ASCII/CSV import, OSC; testable on

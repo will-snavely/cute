@@ -13,8 +13,9 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
-from cutey.model.base import CueBase
-from cutey.units import CueId, Duration
+from cutey.model.audio import AudioCue, Sends
+from cutey.model.base import CueBase, TargetingCue
+from cutey.units import Duration, Level
 
 
 class MemoCue(CueBase):
@@ -30,26 +31,52 @@ class WaitCue(CueBase):
     duration: Duration = 0.0
 
 
-class _TargetingCue(CueBase):
-    target: CueId = Field(description="Id of the cue or cue list this cue acts on.")
-
-
-class StartCue(_TargetingCue):
+class StartCue(TargetingCue):
     """Starts its target."""
 
     type: Literal["start"] = "start"
 
 
-class StopCue(_TargetingCue):
+class StopCue(TargetingCue):
     """Stops its target."""
 
     type: Literal["stop"] = "stop"
 
 
-class PauseCue(_TargetingCue):
+class PauseCue(TargetingCue):
     """Pauses its target."""
 
     type: Literal["pause"] = "pause"
+
+
+class FadeCurve(StrEnum):
+    S_CURVE = "s_curve"
+    LINEAR = "linear"
+
+
+class FadeMode(StrEnum):
+    ABSOLUTE = "absolute"
+    """Fade to the given levels."""
+    RELATIVE = "relative"
+    """Change levels by the given amounts."""
+
+
+class FadeCue(TargetingCue):
+    """Changes the levels (and optionally the rate) of a playing cue over time.
+
+    Only what is given changes: ``level`` fades the target's main level,
+    ``outputs`` fades its output levels and crosspoints. Leave them out to
+    leave those levels alone.
+    """
+
+    type: Literal["fade"] = "fade"
+    duration: Duration = 5.0
+    curve: FadeCurve = FadeCurve.S_CURVE
+    mode: FadeMode = FadeMode.ABSOLUTE
+    level: Level | None = None
+    outputs: Sends = Field(default_factory=dict)
+    rate: float | None = Field(None, gt=0)
+    stop_target_when_done: bool = False
 
 
 class GroupMode(StrEnum):
@@ -74,7 +101,7 @@ class GroupCue(CueBase):
 
 
 Cue = Annotated[
-    MemoCue | WaitCue | StartCue | StopCue | PauseCue | GroupCue,
+    MemoCue | WaitCue | StartCue | StopCue | PauseCue | GroupCue | AudioCue | FadeCue,
     Field(discriminator="type"),
 ]
 """Any cue."""

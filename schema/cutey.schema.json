@@ -1,6 +1,340 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "AudioCue": {
+      "additionalProperties": false,
+      "description": "Plays an audio file.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "description": "Stable id used by references.",
+          "minLength": 1,
+          "pattern": "^\\S+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "number": {
+          "default": "",
+          "description": "The number the operator sees, e.g. \"12\" or \"12.5\". Quote numbers like \"1.10\" so YAML keeps the trailing zero.",
+          "title": "Number",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A color name or #rrggbb.",
+          "title": "Color"
+        },
+        "armed": {
+          "default": true,
+          "title": "Armed",
+          "type": "boolean"
+        },
+        "flagged": {
+          "default": false,
+          "title": "Flagged",
+          "type": "boolean"
+        },
+        "pre_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "title": "Pre Wait"
+        },
+        "post_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "title": "Post Wait"
+        },
+        "continue": {
+          "$ref": "#/$defs/ContinueMode",
+          "default": "none"
+        },
+        "type": {
+          "const": "audio",
+          "default": "audio",
+          "title": "Type",
+          "type": "string"
+        },
+        "file": {
+          "description": "Path to the file, relative to the show file.",
+          "minLength": 1,
+          "title": "File",
+          "type": "string"
+        },
+        "file_channels": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Channels in the file. Read from the file when omitted.",
+          "title": "File Channels"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Where in the file to start playing.",
+          "title": "Start"
+        },
+        "end": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5)."
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where in the file to stop; the end if omitted.",
+          "title": "End"
+        },
+        "play_count": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "title": "Play Count",
+          "type": "integer"
+        },
+        "loop": {
+          "default": false,
+          "description": "Loop until stopped (overrides play_count).",
+          "title": "Loop",
+          "type": "boolean"
+        },
+        "rate": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "title": "Rate",
+          "type": "number"
+        },
+        "preserve_pitch": {
+          "default": true,
+          "title": "Preserve Pitch",
+          "type": "boolean"
+        },
+        "level": {
+          "anyOf": [
+            {
+              "maximum": 24.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Main level, applied after the outputs.",
+          "title": "Level"
+        },
+        "fade_in": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "title": "Fade In"
+        },
+        "fade_out": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "title": "Fade Out"
+        },
+        "outputs": {
+          "description": "Where the cue plays. Empty: leave routing to the tool's default.",
+          "patternProperties": {
+            "^[A-Za-z0-9_-]+$": {
+              "$ref": "#/$defs/Send"
+            }
+          },
+          "title": "Outputs",
+          "type": "object"
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "title": "AudioCue",
+      "type": "object"
+    },
+    "AudioDevice": {
+      "additionalProperties": false,
+      "description": "A physical audio device and which of its channels each output feeds.\n\n``routes`` maps an output or output channel to device channels (from 1):\n\n    mains: [1, 2]     # mains.L -> 1, mains.R -> 2 (one per channel)\n    sub: 3            # one-channel output -> 3\n    sub: [3, 4]       # one-channel output -> 3 and 4\n    mains.L: [1, 5]   # one channel -> 1 and 5",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "default": "",
+          "description": "The device's name as the computer shows it.",
+          "title": "Name",
+          "type": "string"
+        },
+        "routes": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              },
+              {
+                "items": {
+                  "exclusiveMinimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "title": "Routes",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "AudioDevice",
+      "type": "object"
+    },
+    "AudioOutput": {
+      "additionalProperties": false,
+      "description": "A logical output, e.g. 'mains' with channels L and R.\n\nRefer to one channel as 'output.channel' ('mains.L'); a one-channel\noutput can be referred to by its id alone.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "channels": {
+          "description": "Channel names, or a channel count (2 means channels '1' and '2').",
+          "items": {
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "type": "string"
+          },
+          "title": "Channels",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "AudioOutput",
+      "type": "object"
+    },
+    "AudioSetup": {
+      "additionalProperties": false,
+      "description": "The show's audio outputs, and the devices that carry them.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "outputs": {
+          "items": {
+            "$ref": "#/$defs/AudioOutput"
+          },
+          "title": "Outputs",
+          "type": "array"
+        },
+        "devices": {
+          "items": {
+            "$ref": "#/$defs/AudioDevice"
+          },
+          "title": "Devices",
+          "type": "array"
+        }
+      },
+      "title": "AudioSetup",
+      "type": "object"
+    },
     "ContinueMode": {
       "description": "What happens after a cue is started.",
       "enum": [
@@ -33,6 +367,8 @@
           "items": {
             "discriminator": {
               "mapping": {
+                "audio": "#/$defs/AudioCue",
+                "fade": "#/$defs/FadeCue",
                 "group": "#/$defs/GroupCue",
                 "memo": "#/$defs/MemoCue",
                 "pause": "#/$defs/PauseCue",
@@ -60,6 +396,12 @@
               },
               {
                 "$ref": "#/$defs/GroupCue"
+              },
+              {
+                "$ref": "#/$defs/AudioCue"
+              },
+              {
+                "$ref": "#/$defs/FadeCue"
               }
             ]
           },
@@ -69,6 +411,200 @@
       },
       "title": "CueList",
       "type": "object"
+    },
+    "FadeCue": {
+      "additionalProperties": false,
+      "description": "Changes the levels (and optionally the rate) of a playing cue over time.\n\nOnly what is given changes: ``level`` fades the target's main level,\n``outputs`` fades its output levels and crosspoints. Leave them out to\nleave those levels alone.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "description": "Stable id used by references.",
+          "minLength": 1,
+          "pattern": "^\\S+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "number": {
+          "default": "",
+          "description": "The number the operator sees, e.g. \"12\" or \"12.5\". Quote numbers like \"1.10\" so YAML keeps the trailing zero.",
+          "title": "Number",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A color name or #rrggbb.",
+          "title": "Color"
+        },
+        "armed": {
+          "default": true,
+          "title": "Armed",
+          "type": "boolean"
+        },
+        "flagged": {
+          "default": false,
+          "title": "Flagged",
+          "type": "boolean"
+        },
+        "pre_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "title": "Pre Wait"
+        },
+        "post_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "title": "Post Wait"
+        },
+        "continue": {
+          "$ref": "#/$defs/ContinueMode",
+          "default": "none"
+        },
+        "target": {
+          "description": "Id of the cue or cue list this cue acts on.",
+          "minLength": 1,
+          "pattern": "^\\S+$",
+          "title": "Target",
+          "type": "string"
+        },
+        "type": {
+          "const": "fade",
+          "default": "fade",
+          "title": "Type",
+          "type": "string"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 5.0,
+          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "title": "Duration"
+        },
+        "curve": {
+          "$ref": "#/$defs/FadeCurve",
+          "default": "s_curve"
+        },
+        "mode": {
+          "$ref": "#/$defs/FadeMode",
+          "default": "absolute"
+        },
+        "level": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "maximum": 24.0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "dB, where 0 is unity gain: -6, \"-6dB\" or \"-inf\" (silent)."
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Level"
+        },
+        "outputs": {
+          "patternProperties": {
+            "^[A-Za-z0-9_-]+$": {
+              "$ref": "#/$defs/Send"
+            }
+          },
+          "title": "Outputs",
+          "type": "object"
+        },
+        "rate": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rate"
+        },
+        "stop_target_when_done": {
+          "default": false,
+          "title": "Stop Target When Done",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "title": "FadeCue",
+      "type": "object"
+    },
+    "FadeCurve": {
+      "enum": [
+        "s_curve",
+        "linear"
+      ],
+      "title": "FadeCurve",
+      "type": "string"
+    },
+    "FadeMode": {
+      "enum": [
+        "absolute",
+        "relative"
+      ],
+      "title": "FadeMode",
+      "type": "string"
     },
     "GroupCue": {
       "additionalProperties": false,
@@ -172,6 +708,8 @@
           "items": {
             "discriminator": {
               "mapping": {
+                "audio": "#/$defs/AudioCue",
+                "fade": "#/$defs/FadeCue",
                 "group": "#/$defs/GroupCue",
                 "memo": "#/$defs/MemoCue",
                 "pause": "#/$defs/PauseCue",
@@ -199,6 +737,12 @@
               },
               {
                 "$ref": "#/$defs/GroupCue"
+              },
+              {
+                "$ref": "#/$defs/AudioCue"
+              },
+              {
+                "$ref": "#/$defs/FadeCue"
               }
             ]
           },
@@ -424,6 +968,67 @@
         "target"
       ],
       "title": "PauseCue",
+      "type": "object"
+    },
+    "Send": {
+      "additionalProperties": false,
+      "description": "How a cue feeds one output: its level, and optionally an explicit matrix.\n\nWritten as just a level (``mains: -6``) or in full:\n\n    mains:\n      level: -6\n      matrix:          # output channel <- {file channel: dB}\n        L: {1: 0}\n        R: {2: 0}\n\nIn an audio cue, a missing level means 0 dB and a missing matrix means\nthe default mapping (see ``default_matrix``). In a fade cue, anything\nmissing is left unchanged.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "level": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "maximum": 24.0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "dB, where 0 is unity gain: -6, \"-6dB\" or \"-inf\" (silent)."
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Level"
+        },
+        "matrix": {
+          "anyOf": [
+            {
+              "patternProperties": {
+                "^[A-Za-z0-9_-]+$": {
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "maximum": 24.0,
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "description": "dB, where 0 is unity gain: -6, \"-6dB\" or \"-inf\" (silent)."
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Matrix"
+        }
+      },
+      "title": "Send",
       "type": "object"
     },
     "StartCue": {
@@ -777,6 +1382,9 @@
       "default": "",
       "title": "Notes",
       "type": "string"
+    },
+    "audio": {
+      "$ref": "#/$defs/AudioSetup"
     },
     "cue_lists": {
       "items": {

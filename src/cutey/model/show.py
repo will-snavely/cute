@@ -7,8 +7,9 @@ from typing import ClassVar, Literal
 
 from pydantic import Field, model_validator
 
+from cutey.model.audio import AudioCue, AudioSetup
 from cutey.model.base import CuteyModel, new_id
-from cutey.model.cues import Cue, iter_cues
+from cutey.model.cues import Cue, FadeCue, GroupCue, iter_cues
 from cutey.units import CueId
 
 FORMAT_VERSION = 1
@@ -36,6 +37,7 @@ class Show(CuteyModel):
     cutey: Literal[1] = Field(FORMAT_VERSION, description="File format version.")
     title: str = ""
     notes: str = ""
+    audio: AudioSetup = Field(default_factory=AudioSetup)
     cue_lists: list[CueList] = Field(default_factory=list)
 
     def walk(self) -> Iterator[Cue]:
@@ -87,6 +89,34 @@ class Show(CuteyModel):
             elif target not in ids:
                 problems.append(f"{cue.label()} targets unknown id {target!r}")
 
+        problems.extend(self._audio_problems())
+        return problems
+
+    def _audio_problems(self) -> list[str]:
+        problems: list[str] = []
+        for cue in self.walk():
+            if isinstance(cue, FadeCue):
+                target = self.find(cue.target)
+                if target is not None and not isinstance(target, (AudioCue, GroupCue)):
+                    problems.append(f"{cue.label()} can only fade an audio or group cue")
+            if not isinstance(cue, (AudioCue, FadeCue)):
+                continue
+            for output_id, send in cue.outputs.items():
+                output = self.audio.output(output_id)
+                if output is None:
+                    problems.append(f"{cue.label()} sends to unknown audio output {output_id!r}")
+                    continue
+                for channel, sources in (send.matrix or {}).items():
+                    if channel not in output.channels:
+                        problems.append(
+                            f"{cue.label()}: audio output {output_id!r} has no channel {channel!r}"
+                        )
+                    file_channels = getattr(cue, "file_channels", None)
+                    if file_channels and any(src > file_channels for src in sources):
+                        problems.append(
+                            f"{cue.label()}: routes a file channel above {file_channels}, "
+                            "the file's channel count"
+                        )
         return problems
 
     @model_validator(mode="after")

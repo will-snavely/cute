@@ -1,6 +1,17 @@
-from cutey.model.base import ContinueMode, CueBase, CuteyModel
+from cutey.model.audio import (
+    AudioCue,
+    AudioDevice,
+    AudioOutput,
+    AudioSetup,
+    Send,
+    default_matrix,
+)
+from cutey.model.base import ContinueMode, CueBase, CuteyModel, TargetingCue
 from cutey.model.cues import (
     Cue,
+    FadeCue,
+    FadeCurve,
+    FadeMode,
     GroupCue,
     GroupMode,
     MemoCue,
@@ -14,12 +25,22 @@ from cutey.model.show import FORMAT_VERSION, CueList, Show
 
 __all__ = [
     "FORMAT_VERSION",
+    "AudioCue",
+    "AudioDevice",
+    "AudioOutput",
+    "AudioSetup",
     "ContinueMode",
     "Cue",
     "CueBase",
     "CueList",
     "CuteyModel",
+    "FadeCue",
+    "FadeCurve",
+    "FadeMode",
     "GroupCue",
+    "Send",
+    "TargetingCue",
+    "default_matrix",
     "GroupMode",
     "MemoCue",
     "PauseCue",

@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=../schema/cutey.schema.json
+cutey: 1
+title: Audio example
+
+audio:
+  outputs:                  # the design: what the show sends where
+    - id: mains
+      channels: [L, R]
+    - id: sub               # one channel
+    - id: fx
+      name: Surround effects
+      channels: 4
+  devices:                  # the venue: where those outputs physically go
+    - id: interface
+      name: MOTU 828es
+      routes:
+        mains: [1, 2]
+        sub: 3
+        fx: [5, 6, 7, 8]
+
+cue_lists:
+  - id: main
+    name: Main
+    cues:
+      - type: audio
+        id: preshow
+        number: "1"
+        name: Preshow music
+        file: media/preshow.wav
+        file_channels: 2
+        loop: true
+        outputs:
+          mains: 0          # L->L, R->R
+          sub: -6           # both channels summed into the sub
+      - type: fade
+        id: preshow-out
+        number: "2"
+        name: Fade out preshow
+        target: preshow
+        duration: 8
+        level: -inf
+        stop_target_when_done: true
+      - type: audio
+        id: thunder
+        number: "3"
+        name: Thunder, rear left
+        file: media/thunder.wav
+        file_channels: 1
+        start: 0.5
+        fade_out: 2
+        outputs:
+          fx:
+            level: -3
+            matrix:          # output channel <- {file channel: dB}
+              "3": {1: 0}

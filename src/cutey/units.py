@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Annotated, Any
 
@@ -116,6 +117,57 @@ CueNumber = Annotated[
     ),
 ]
 """The operator-facing cue number. Always a string; may be empty."""
+
+
+# --- Audio levels ------------------------------------------------------------
+
+MAX_LEVEL_DB = 24.0
+
+_LEVEL = re.compile(r"^\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+|inf))\s*(?:db)?\s*$", re.IGNORECASE)
+
+
+def parse_level(value: Any) -> Any:
+    """Read a level in dB: a number, "-6dB", "-inf" or "-inf dB"."""
+    if isinstance(value, bool):
+        raise ValueError("expected a level in dB, got a boolean")
+    if isinstance(value, str):
+        m = _LEVEL.match(value)
+        if not m:
+            raise ValueError(f"cannot read {value!r} as a level; use dB (-6, \"-6dB\") or \"-inf\"")
+        value = float(m.group(1))
+    if isinstance(value, (int, float)):
+        value = float(value)
+        if math.isnan(value) or value == math.inf:
+            raise ValueError("a level must be a number of dB or -inf")
+        if value > MAX_LEVEL_DB:
+            raise ValueError(
+                f"{value:g} dB is above the +{MAX_LEVEL_DB:g} dB limit; levels are in dB "
+                "(0 = unity gain), not percent"
+            )
+    return value
+
+
+def _dump_level(value: float) -> float | int | str:
+    if value == -math.inf:
+        return "-inf"
+    return int(value) if value.is_integer() else value
+
+
+Level = Annotated[
+    float,
+    BeforeValidator(parse_level),
+    PlainSerializer(_dump_level, when_used="json"),
+    WithJsonSchema(
+        {
+            "anyOf": [
+                {"type": "number", "maximum": MAX_LEVEL_DB},
+                {"type": "string"},
+            ],
+            "description": "dB, where 0 is unity gain: -6, \"-6dB\" or \"-inf\" (silent).",
+        }
+    ),
+]
+"""An audio level in dB. -inf is silence."""
 
 
 CueId = Annotated[str, Field(min_length=1, pattern=r"^\S+$")]

@@ -2,9 +2,14 @@
 
 from cutey.io import dump, dumps, json_schema, load, loads
 from cutey.model import (
+    AudioCue,
+    AudioDevice,
+    AudioOutput,
+    AudioSetup,
     ContinueMode,
     Cue,
     CueList,
+    FadeCue,
     GroupCue,
     GroupMode,
     MemoCue,
@@ -16,9 +21,14 @@ from cutey.model import (
 )
 
 __all__ = [
+    "AudioCue",
+    "AudioDevice",
+    "AudioOutput",
+    "AudioSetup",
     "ContinueMode",
     "Cue",
     "CueList",
+    "FadeCue",
     "GroupCue",
     "GroupMode",
     "MemoCue",

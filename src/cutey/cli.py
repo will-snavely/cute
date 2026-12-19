@@ -11,6 +11,7 @@ import yaml
 from pydantic import ValidationError
 
 from cutey import io
+from cutey.model import AudioCue
 
 
 def _format_location(loc: tuple[int | str, ...]) -> str:
@@ -45,6 +46,10 @@ def cmd_validate(args: argparse.Namespace) -> int:
         else:
             count = sum(1 for _ in show.walk())
             print(f"{path}: ok ({len(show.cue_lists)} cue lists, {count} cues)")
+            base = Path(path).parent
+            for cue in show.walk():
+                if isinstance(cue, AudioCue) and not (base / cue.file).is_file():
+                    print(f"{path}: warning: {cue.label()}: file not found: {cue.file}")
     return 1 if failed else 0
 
 
