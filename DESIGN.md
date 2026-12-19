@@ -120,8 +120,16 @@ into it, or when any of its triggers fires.
 
 Media cues (audio now, video later) share `file`, `source` and `sha256`:
 
-- `file` is a path relative to the show file. `source` is an http(s) URL
-  to download it from. At least one is required.
+- `file` is a path relative to the show file. `source` says where to
+  download it from. At least one is required. A source is one of:
+  - an http(s) URL;
+  - `{google_drive_file: <id>, name: <name>}`: a Drive file by id. The
+    name (or the cue's `file`) is required, since the local path must be
+    known without asking Drive;
+  - `{folder: <name>, name: <path>}`: a file found by name (or
+    `sub/name`) in one of the show's `media_folders`, which map short
+    names to `{google_drive_folder: <id>}`. Two Drive items with the same
+    name are an error rather than a guess.
 - With only a `source`, the file lives at `<media_dir>/<name from the
   URL>`. `media_dir` is a show-level setting, default `media`. That path is
   worked out when needed, never written into the show file. An explicit
@@ -136,6 +144,30 @@ Media cues (audio now, video later) share `file`, `source` and `sha256`:
   never overwritten without `--force`. A download that doesn't match its
   `sha256` is discarded. Downloads without a `sha256` print their hash so
   it can be pasted in to pin that version.
+- **Google Drive.** Drive reports each file's checksums, so fetch verifies
+  downloads against them, flags a local file that no longer matches the
+  Drive copy (changed in Drive or locally), and refuses to download a file
+  whose Drive checksum differs from a pinned `sha256`.
+- **Signing in** (`cutey drive login`, `src/cutey/google_auth.py`) uses
+  the user's own Google Cloud OAuth client ("Desktop app"), with
+  read-only Drive access. The command-line tool can't share the hosted web
+  app's narrow `drive.file` permission, which only covers files that app
+  picked or created. For a personal account the project can stay in
+  Testing, which needs no Google verification but expires sign-ins
+  weekly. `src/cutey/drive.py` talks to the Drive REST API directly; the
+  Google libraries are only needed for signing in (`pip install
+  'cutey[drive]'`).
+
+## Web app (planned)
+
+- Hosted. Shows are YAML files in the user's own Google Drive, opened and
+  saved from the browser with Google's file picker and the narrow
+  `drive.file` permission, so the server stores no user data and never
+  sees media or tokens.
+- Media stays in Drive; cues refer to it by file id or by folder + name.
+  The show computer gets local copies with `cutey drive login` and
+  `cutey media fetch`.
+- A small stateless Python API (validate, export) wraps the library.
 
 ## QLab 5: what scripting allows
 

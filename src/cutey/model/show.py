@@ -11,7 +11,7 @@ from cutey.model.audio import AudioSetup, PlaybackCue
 from cutey.model.video import VideoSetup, VisualCue
 from cutey.model.base import ContinueMode, CuteyModel, new_id
 from cutey.model.cues import Cue, FadeCue, GroupCue, iter_cues
-from cutey.model.media import DEFAULT_MEDIA_DIR, MediaCue
+from cutey.model.media import DEFAULT_MEDIA_DIR, FolderFile, FolderName, GoogleDriveFolder, MediaCue
 from cutey.model.triggers import CueTrigger, TimecodeSettings, TimecodeTrigger, timecode_frames
 from cutey.units import CueId
 
@@ -46,6 +46,10 @@ class Show(CuteyModel):
     media_dir: Annotated[str, Field(min_length=1)] = Field(
         DEFAULT_MEDIA_DIR,
         description="Where media downloaded from a source URL is stored, relative to the show file.",
+    )
+    media_folders: dict[FolderName, GoogleDriveFolder] = Field(
+        default_factory=dict,
+        description="Named folders that cue sources can refer to: {folder: <name>, name: <file>}.",
     )
     audio: AudioSetup = Field(default_factory=AudioSetup)
     video: VideoSetup = Field(default_factory=VideoSetup)
@@ -118,6 +122,8 @@ class Show(CuteyModel):
         problems: list[str] = []
         first: dict[str, MediaCue] = {}
         for cue in self.media_cues():
+            if isinstance(cue.source, FolderFile) and cue.source.folder not in self.media_folders:
+                problems.append(f"{cue.label()}'s source names unknown media folder {cue.source.folder!r}")
             path = self.media_path(cue)
             other = first.setdefault(path, cue)
             if other is cue:

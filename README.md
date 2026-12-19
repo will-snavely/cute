@@ -20,7 +20,8 @@ python3 -m venv .venv
 cutey validate examples/basic.yaml        # check one or more show files
 cutey convert show.yaml show.json         # rewrite as JSON (or YAML)
 cutey schema -o schema/cutey.schema.json  # JSON Schema for editors
-cutey media fetch show.yaml               # download media from cues' source URLs
+cutey media fetch show.yaml               # download media from cues' sources (URLs, Google Drive)
+cutey drive login                         # sign in to Google Drive (see below)
 cutey export qlab show.yaml -o show.applescript   # script that builds the cues in QLab 5
 ```
 
@@ -38,6 +39,25 @@ VS Code gives completion and checking in any show file that starts with:
 ```yaml
 # yaml-language-server: $schema=../schema/cutey.schema.json
 ```
+
+## Media in Google Drive
+
+Cues can take their media from Google Drive, by file id or by name inside
+a Drive folder (see [examples/drive.yaml](examples/drive.yaml)).
+`cutey media fetch` downloads the files onto the show computer. It needs
+a one-time setup:
+
+1. Install the Drive extra: `pip install -e '.[drive]'`.
+2. In the [Google Cloud console](https://console.cloud.google.com/), make
+   a project, enable the **Google Drive API**, and set up the OAuth consent
+   screen (External, in Testing, with your own Google account added as a
+   test user).
+3. Create an **OAuth client ID** of type **Desktop app** and download its
+   JSON to `~/.config/cutey/google-client.json`.
+4. `cutey drive login` opens the browser to sign in. Access is read-only.
+
+While the consent screen is in Testing, Google expires the sign-in after
+7 days; run `cutey drive login` again when `fetch` asks you to.
 
 ## Python
 

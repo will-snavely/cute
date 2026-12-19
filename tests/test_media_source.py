@@ -44,7 +44,7 @@ def show_of(*cues, **kw):
 
 
 def test_file_or_source_required():
-    with pytest.raises(ValidationError, match="give a file, a source URL, or both"):
+    with pytest.raises(ValidationError, match="give a file, a source, or both"):
         AudioCue()
 
 

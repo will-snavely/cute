@@ -106,8 +106,9 @@ def cmd_media_fetch(args: argparse.Namespace) -> int:
         print("no cues have a source URL")
     for r in results:
         if r.status is FetchStatus.DOWNLOADED:
-            pinned = any(c.sha256 for c in show.media_cues() if show.media_path(c) == r.path)
-            hint = "" if pinned else f" (sha256: {r.sha256}; add it to the cue to pin this version)"
+            cues = [c for c in show.media_cues() if show.media_path(c) == r.path]
+            unpinned_url = not any(c.sha256 for c in cues) and any(isinstance(c.source, str) for c in cues)
+            hint = f" (sha256: {r.sha256}; add it to the cue to pin this version)" if unpinned_url else ""
             print(f"downloaded {r.path}{hint}")
         elif r.status is FetchStatus.PRESENT:
             print(f"present    {r.path}")
@@ -116,6 +117,26 @@ def cmd_media_fetch(args: argparse.Namespace) -> int:
         else:
             print(f"{r.status.value:<10} {r.path}: {r.message}", file=sys.stderr)
     return 0 if all(r.ok for r in results) else 1
+
+
+def cmd_drive_login(args: argparse.Namespace) -> int:
+    from cutey.drive import DriveError
+    from cutey.google_auth import login
+
+    try:
+        saved = login(args.client_secrets)
+    except DriveError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    print(f"signed in; token saved to {saved}")
+    return 0
+
+
+def cmd_drive_logout(args: argparse.Namespace) -> int:
+    from cutey.google_auth import logout
+
+    print("signed out" if logout() else "wasn't signed in")
+    return 0
 
 
 def cmd_schema(args: argparse.Namespace) -> int:
@@ -170,6 +191,19 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("input")
     p.add_argument("--force", action="store_true", help="download again even if the file is already there")
     p.set_defaults(func=cmd_media_fetch)
+
+    p = sub.add_parser("drive", help="sign in to Google Drive, for fetching media from it")
+    drive = p.add_subparsers(dest="drive_command", required=True)
+    p = drive.add_parser("login", help="sign in through the browser (read-only access)")
+    p.add_argument(
+        "--client-secrets",
+        metavar="PATH",
+        help="your Google OAuth client JSON (a 'Desktop app' client); "
+        "default: ~/.config/cutey/google-client.json or $CUTEY_GOOGLE_CLIENT_SECRETS",
+    )
+    p.set_defaults(func=cmd_drive_login)
+    p = drive.add_parser("logout", help="forget the saved Google sign-in")
+    p.set_defaults(func=cmd_drive_logout)
 
     p = sub.add_parser("schema", help="print the JSON Schema for show files")
     p.add_argument("-o", "--output", help="write to this file instead of standard output")

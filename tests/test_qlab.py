@@ -9,7 +9,7 @@ import cutey
 from cutey import AudioCue, AudioOutput, AudioSetup, CueList, FadeCue, GroupCue, MemoCue, Show, StartCue
 from cutey.cli import main
 from cutey.export.qlab import applescript, build_plan, to_applescript
-from cutey.export.qlab.plan import CueRef, Enum, MakeCue, MediaFile, Move, SetLevel, SetProperty
+from cutey.export.qlab.plan import CueRef, Enum, MediaFile, Move, SetLevel, SetProperty
 from cutey.media import probe_channels
 
 TEST_SHOW = Path(__file__).parent.parent / "examples" / "qlab-test" / "show.yaml"

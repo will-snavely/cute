@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../schema/cutey.schema.json
+#
+# Media kept in Google Drive. The ids below are placeholders: put in your
+# own, then sign in and fetch on the show computer:
+#
+#   cutey drive login
+#   cutey media fetch examples/drive.yaml
+cutey: 1
+title: Drive example
+
+media_folders:
+  show:                                   # name it once, refer to it by name
+    google_drive_folder: 1AbCdEfGhIjKlMnOpQrStUvWxYz012345
+
+cue_lists:
+  - id: main
+    cues:
+      - type: audio
+        id: preshow
+        number: "1"
+        name: Preshow music, found by name in the show folder
+        source: {folder: show, name: preshow.wav}       # -> media/preshow.wav
+
+      - type: audio
+        id: rain
+        number: "2"
+        name: Rain, in a subfolder
+        source: {folder: show, name: sfx/rain.wav}      # -> media/sfx/rain.wav
+
+      - type: audio
+        id: thunder
+        number: "3"
+        name: Thunder, by Drive file id
+        source:
+          google_drive_file: 1ZyXwVuTsRqPoNmLkJiHgFeDcBa98765
+          name: thunder.wav                             # -> media/thunder.wav

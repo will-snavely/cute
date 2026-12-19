@@ -150,20 +150,30 @@
             }
           ],
           "default": null,
-          "description": "Path relative to the show file. With only a source, defaults to <media_dir>/<file name from the URL>.",
+          "description": "Path relative to the show file. With only a source, defaults to <media_dir>/<name from the source>.",
           "title": "File"
         },
         "source": {
           "anyOf": [
             {
-              "type": "string"
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/GoogleDriveFile"
+                },
+                {
+                  "$ref": "#/$defs/FolderFile"
+                }
+              ]
             },
             {
               "type": "null"
             }
           ],
           "default": null,
-          "description": "An http(s) URL to download the file from.",
+          "description": "Where to download the file from: an http(s) URL, {google_drive_file: id, name: ...}, or {folder: <media folder>, name: ...}.",
           "title": "Source"
         },
         "sha256": {
@@ -919,6 +929,85 @@
       "title": "Fit",
       "type": "string"
     },
+    "FolderFile": {
+      "additionalProperties": false,
+      "description": "A file found by name in one of the show's media_folders.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "folder": {
+          "description": "A key of the show's media_folders.",
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "title": "Folder",
+          "type": "string"
+        },
+        "name": {
+          "description": "The file's name in that folder; 'sub/name.wav' for a subfolder.",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "folder",
+        "name"
+      ],
+      "title": "FolderFile",
+      "type": "object"
+    },
+    "GoogleDriveFile": {
+      "additionalProperties": false,
+      "description": "A file in Google Drive, by its id.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "google_drive_file": {
+          "pattern": "^[A-Za-z0-9_-]{10,}$",
+          "title": "Google Drive File",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The name to store it under locally. Needed unless the cue gives 'file'.",
+          "title": "Name"
+        }
+      },
+      "required": [
+        "google_drive_file"
+      ],
+      "title": "GoogleDriveFile",
+      "type": "object"
+    },
+    "GoogleDriveFolder": {
+      "additionalProperties": false,
+      "description": "A folder in Google Drive, by its id.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "google_drive_folder": {
+          "pattern": "^[A-Za-z0-9_-]{10,}$",
+          "title": "Google Drive Folder",
+          "type": "string"
+        }
+      },
+      "required": [
+        "google_drive_folder"
+      ],
+      "title": "GoogleDriveFolder",
+      "type": "object"
+    },
     "GroupCue": {
       "additionalProperties": false,
       "description": "Contains other cues.",
@@ -1308,20 +1397,30 @@
             }
           ],
           "default": null,
-          "description": "Path relative to the show file. With only a source, defaults to <media_dir>/<file name from the URL>.",
+          "description": "Path relative to the show file. With only a source, defaults to <media_dir>/<name from the source>.",
           "title": "File"
         },
         "source": {
           "anyOf": [
             {
-              "type": "string"
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/GoogleDriveFile"
+                },
+                {
+                  "$ref": "#/$defs/FolderFile"
+                }
+              ]
             },
             {
               "type": "null"
             }
           ],
           "default": null,
-          "description": "An http(s) URL to download the file from.",
+          "description": "Where to download the file from: an http(s) URL, {google_drive_file: id, name: ...}, or {folder: <media folder>, name: ...}.",
           "title": "Source"
         },
         "sha256": {
@@ -2695,20 +2794,30 @@
             }
           ],
           "default": null,
-          "description": "Path relative to the show file. With only a source, defaults to <media_dir>/<file name from the URL>.",
+          "description": "Path relative to the show file. With only a source, defaults to <media_dir>/<name from the source>.",
           "title": "File"
         },
         "source": {
           "anyOf": [
             {
-              "type": "string"
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/GoogleDriveFile"
+                },
+                {
+                  "$ref": "#/$defs/FolderFile"
+                }
+              ]
             },
             {
               "type": "null"
             }
           ],
           "default": null,
-          "description": "An http(s) URL to download the file from.",
+          "description": "Where to download the file from: an http(s) URL, {google_drive_file: id, name: ...}, or {folder: <media folder>, name: ...}.",
           "title": "Source"
         },
         "sha256": {
@@ -3194,6 +3303,16 @@
       "minLength": 1,
       "title": "Media Dir",
       "type": "string"
+    },
+    "media_folders": {
+      "description": "Named folders that cue sources can refer to: {folder: <name>, name: <file>}.",
+      "patternProperties": {
+        "^[A-Za-z0-9_-]+$": {
+          "$ref": "#/$defs/GoogleDriveFolder"
+        }
+      },
+      "title": "Media Folders",
+      "type": "object"
     },
     "audio": {
       "$ref": "#/$defs/AudioSetup"

@@ -14,7 +14,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+drive = ["google-auth>=2.20", "google-auth-oauthlib>=1.2", "requests>=2.28"]
+dev = ["pytest>=8", "pyflakes>=3"]
 
 [project.scripts]
 cutey = "cutey.cli:main"
