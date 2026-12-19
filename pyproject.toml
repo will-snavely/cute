@@ -1,0 +1,26 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cutey"
+version = "0.1.0"
+description = "Describe live-show cue lists once; convert them for show-control tools."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.11",
+    "PyYAML>=6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+cutey = "cutey.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cutey"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

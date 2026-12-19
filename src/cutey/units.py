@@ -1,0 +1,122 @@
+"""Value types shared across the model: durations and cue numbers."""
+
+from __future__ import annotations
+
+import re
+from typing import Annotated, Any
+
+from pydantic import BeforeValidator, Field, PlainSerializer, WithJsonSchema
+
+# --- Numbers that remember how they were written -----------------------------
+#
+# Cue numbers like "1.10" are strings, but YAML and JSON read an unquoted 1.10
+# as the float 1.1. The loaders in cutey.io produce these subclasses instead,
+# so validators can recover the original text.
+
+
+class SourceFloat(float):
+    source: str
+
+
+class SourceInt(int):
+    source: str
+
+
+def float_with_source(text: str) -> SourceFloat:
+    value = SourceFloat(text)
+    value.source = text
+    return value
+
+
+def int_with_source(text: str) -> SourceInt:
+    value = SourceInt(text)
+    value.source = text
+    return value
+
+
+# --- Durations ---------------------------------------------------------------
+
+_WITH_UNIT = re.compile(r"^\s*(\d+(?:\.\d*)?|\.\d+)\s*(ms|s|m|h)?\s*$")
+_CLOCK = re.compile(r"^\s*(?:(\d+):)?(\d+):(\d+(?:\.\d*)?)\s*$")
+_SCALE = {"ms": 0.001, "s": 1.0, "m": 60.0, "h": 3600.0, None: 1.0}
+
+
+def parse_duration(value: Any) -> Any:
+    """Read a duration in seconds.
+
+    Accepts a number of seconds (5, 2.5), a number with a unit
+    ("500ms", "5s", "2m", "1h") or a clock time ("1:23.5", "1:02:03").
+    """
+    if isinstance(value, bool):
+        raise ValueError("expected a duration, got a boolean")
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        if m := _WITH_UNIT.match(value):
+            return float(m.group(1)) * _SCALE[m.group(2)]
+        if m := _CLOCK.match(value):
+            hours, minutes, seconds = m.groups()
+            if float(seconds) >= 60 or (hours is not None and int(minutes) >= 60):
+                raise ValueError(f"{value!r} is not a valid clock time")
+            return int(hours or 0) * 3600 + int(minutes) * 60 + float(seconds)
+        raise ValueError(
+            f"cannot read {value!r} as a duration; use seconds (5, 2.5), "
+            "a unit (500ms, 5s, 2m) or a clock time (1:23.5)"
+        )
+    return value  # let pydantic report the type error
+
+
+def _dump_duration(value: float) -> float | int:
+    return int(value) if value.is_integer() else value
+
+
+Duration = Annotated[
+    float,
+    BeforeValidator(parse_duration),
+    Field(ge=0, allow_inf_nan=False),
+    PlainSerializer(_dump_duration, when_used="json"),
+    WithJsonSchema(
+        {
+            "anyOf": [
+                {"type": "number", "minimum": 0},
+                {"type": "string"},
+            ],
+            "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) "
+            "or a clock time (1:23.5).",
+        }
+    ),
+]
+"""A non-negative length of time, stored in seconds."""
+
+
+# --- Cue numbers -------------------------------------------------------------
+
+
+def _coerce_cue_number(value: Any) -> Any:
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        raise ValueError("expected a cue number, got a boolean")
+    if isinstance(value, (int, float)):
+        return getattr(value, "source", None) or str(value)
+    if isinstance(value, str):
+        return value.strip()
+    return value
+
+
+CueNumber = Annotated[
+    str,
+    BeforeValidator(_coerce_cue_number),
+    WithJsonSchema(
+        {
+            "type": ["string", "number"],
+            "description": "The number the operator sees, e.g. \"12\" or \"12.5\". "
+            "Quote numbers like \"1.10\" so YAML keeps the trailing zero.",
+        }
+    ),
+]
+"""The operator-facing cue number. Always a string; may be empty."""
+
+
+CueId = Annotated[str, Field(min_length=1, pattern=r"^\S+$")]
+"""A stable identifier used for references between cues. No whitespace."""

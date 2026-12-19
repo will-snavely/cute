@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../schema/cutey.schema.json
+cutey: 1
+title: Example show
+cue_lists:
+  - id: main
+    name: Main
+    cues:
+      - type: memo
+        id: house-open
+        number: "1"
+        name: House open
+        notes: Wait for the call from front of house.
+      - type: group
+        id: preshow
+        number: "2"
+        name: Preshow sequence
+        mode: timeline
+        cues:
+          - type: memo
+            id: preshow-note
+            name: Placeholder for preshow audio (stage 1)
+          - type: wait
+            id: preshow-wait
+            duration: "2:30"
+      - type: stop
+        id: stop-preshow
+        number: "3"
+        name: Stop preshow
+        target: preshow
+        continue: auto_continue
+        post_wait: 2s
+      - type: memo
+        id: top-of-show
+        number: "3.10"
+        name: Top of show
+        x-qlab:
+          note: Vendor data rides along untouched.

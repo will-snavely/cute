@@ -1,0 +1,791 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "ContinueMode": {
+      "description": "What happens after a cue is started.",
+      "enum": [
+        "none",
+        "auto_continue",
+        "auto_follow"
+      ],
+      "title": "ContinueMode",
+      "type": "string"
+    },
+    "CueList": {
+      "additionalProperties": false,
+      "description": "An ordered list of cues with its own GO button.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "pattern": "^\\S+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "cues": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "group": "#/$defs/GroupCue",
+                "memo": "#/$defs/MemoCue",
+                "pause": "#/$defs/PauseCue",
+                "start": "#/$defs/StartCue",
+                "stop": "#/$defs/StopCue",
+                "wait": "#/$defs/WaitCue"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/MemoCue"
+              },
+              {
+                "$ref": "#/$defs/WaitCue"
+              },
+              {
+                "$ref": "#/$defs/StartCue"
+              },
+              {
+                "$ref": "#/$defs/StopCue"
+              },
+              {
+                "$ref": "#/$defs/PauseCue"
+              },
+              {
+                "$ref": "#/$defs/GroupCue"
+              }
+            ]
+          },
+          "title": "Cues",
+          "type": "array"
+        }
+      },
+      "title": "CueList",
+      "type": "object"
+    },
+    "GroupCue": {
+      "additionalProperties": false,
+      "description": "Contains other cues.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "description": "Stable id used by references.",
+          "minLength": 1,
+          "pattern": "^\\S+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "number": {
+          "default": "",
+          "description": "The number the operator sees, e.g. \"12\" or \"12.5\". Quote numbers like \"1.10\" so YAML keeps the trailing zero.",
+          "title": "Number",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A color name or #rrggbb.",
+          "title": "Color"
+        },
+        "armed": {
+          "default": true,
+          "title": "Armed",
+          "type": "boolean"
+        },
+        "flagged": {
+          "default": false,
+          "title": "Flagged",
+          "type": "boolean"
+        },
+        "pre_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "title": "Pre Wait"
+        },
+        "post_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "title": "Post Wait"
+        },
+        "continue": {
+          "$ref": "#/$defs/ContinueMode",
+          "default": "none"
+        },
+        "type": {
+          "const": "group",
+          "default": "group",
+          "title": "Type",
+          "type": "string"
+        },
+        "mode": {
+          "$ref": "#/$defs/GroupMode",
+          "default": "timeline"
+        },
+        "cues": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "group": "#/$defs/GroupCue",
+                "memo": "#/$defs/MemoCue",
+                "pause": "#/$defs/PauseCue",
+                "start": "#/$defs/StartCue",
+                "stop": "#/$defs/StopCue",
+                "wait": "#/$defs/WaitCue"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/MemoCue"
+              },
+              {
+                "$ref": "#/$defs/WaitCue"
+              },
+              {
+                "$ref": "#/$defs/StartCue"
+              },
+              {
+                "$ref": "#/$defs/StopCue"
+              },
+              {
+                "$ref": "#/$defs/PauseCue"
+              },
+              {
+                "$ref": "#/$defs/GroupCue"
+              }
+            ]
+          },
+          "title": "Cues",
+          "type": "array"
+        }
+      },
+      "title": "GroupCue",
+      "type": "object"
+    },
+    "GroupMode": {
+      "enum": [
+        "timeline",
+        "start_first_and_enter",
+        "start_first",
+        "start_random",
+        "playlist"
+      ],
+      "title": "GroupMode",
+      "type": "string"
+    },
+    "MemoCue": {
+      "additionalProperties": false,
+      "description": "Does nothing; holds a note for the operator.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "description": "Stable id used by references.",
+          "minLength": 1,
+          "pattern": "^\\S+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "number": {
+          "default": "",
+          "description": "The number the operator sees, e.g. \"12\" or \"12.5\". Quote numbers like \"1.10\" so YAML keeps the trailing zero.",
+          "title": "Number",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A color name or #rrggbb.",
+          "title": "Color"
+        },
+        "armed": {
+          "default": true,
+          "title": "Armed",
+          "type": "boolean"
+        },
+        "flagged": {
+          "default": false,
+          "title": "Flagged",
+          "type": "boolean"
+        },
+        "pre_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "title": "Pre Wait"
+        },
+        "post_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "title": "Post Wait"
+        },
+        "continue": {
+          "$ref": "#/$defs/ContinueMode",
+          "default": "none"
+        },
+        "type": {
+          "const": "memo",
+          "default": "memo",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "title": "MemoCue",
+      "type": "object"
+    },
+    "PauseCue": {
+      "additionalProperties": false,
+      "description": "Pauses its target.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "description": "Stable id used by references.",
+          "minLength": 1,
+          "pattern": "^\\S+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "number": {
+          "default": "",
+          "description": "The number the operator sees, e.g. \"12\" or \"12.5\". Quote numbers like \"1.10\" so YAML keeps the trailing zero.",
+          "title": "Number",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A color name or #rrggbb.",
+          "title": "Color"
+        },
+        "armed": {
+          "default": true,
+          "title": "Armed",
+          "type": "boolean"
+        },
+        "flagged": {
+          "default": false,
+          "title": "Flagged",
+          "type": "boolean"
+        },
+        "pre_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "title": "Pre Wait"
+        },
+        "post_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "title": "Post Wait"
+        },
+        "continue": {
+          "$ref": "#/$defs/ContinueMode",
+          "default": "none"
+        },
+        "target": {
+          "description": "Id of the cue or cue list this cue acts on.",
+          "minLength": 1,
+          "pattern": "^\\S+$",
+          "title": "Target",
+          "type": "string"
+        },
+        "type": {
+          "const": "pause",
+          "default": "pause",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "title": "PauseCue",
+      "type": "object"
+    },
+    "StartCue": {
+      "additionalProperties": false,
+      "description": "Starts its target.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "description": "Stable id used by references.",
+          "minLength": 1,
+          "pattern": "^\\S+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "number": {
+          "default": "",
+          "description": "The number the operator sees, e.g. \"12\" or \"12.5\". Quote numbers like \"1.10\" so YAML keeps the trailing zero.",
+          "title": "Number",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A color name or #rrggbb.",
+          "title": "Color"
+        },
+        "armed": {
+          "default": true,
+          "title": "Armed",
+          "type": "boolean"
+        },
+        "flagged": {
+          "default": false,
+          "title": "Flagged",
+          "type": "boolean"
+        },
+        "pre_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "title": "Pre Wait"
+        },
+        "post_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "title": "Post Wait"
+        },
+        "continue": {
+          "$ref": "#/$defs/ContinueMode",
+          "default": "none"
+        },
+        "target": {
+          "description": "Id of the cue or cue list this cue acts on.",
+          "minLength": 1,
+          "pattern": "^\\S+$",
+          "title": "Target",
+          "type": "string"
+        },
+        "type": {
+          "const": "start",
+          "default": "start",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "title": "StartCue",
+      "type": "object"
+    },
+    "StopCue": {
+      "additionalProperties": false,
+      "description": "Stops its target.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "description": "Stable id used by references.",
+          "minLength": 1,
+          "pattern": "^\\S+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "number": {
+          "default": "",
+          "description": "The number the operator sees, e.g. \"12\" or \"12.5\". Quote numbers like \"1.10\" so YAML keeps the trailing zero.",
+          "title": "Number",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A color name or #rrggbb.",
+          "title": "Color"
+        },
+        "armed": {
+          "default": true,
+          "title": "Armed",
+          "type": "boolean"
+        },
+        "flagged": {
+          "default": false,
+          "title": "Flagged",
+          "type": "boolean"
+        },
+        "pre_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "title": "Pre Wait"
+        },
+        "post_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "title": "Post Wait"
+        },
+        "continue": {
+          "$ref": "#/$defs/ContinueMode",
+          "default": "none"
+        },
+        "target": {
+          "description": "Id of the cue or cue list this cue acts on.",
+          "minLength": 1,
+          "pattern": "^\\S+$",
+          "title": "Target",
+          "type": "string"
+        },
+        "type": {
+          "const": "stop",
+          "default": "stop",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "title": "StopCue",
+      "type": "object"
+    },
+    "WaitCue": {
+      "additionalProperties": false,
+      "description": "Waits for a duration, typically used to time an auto-follow.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "description": "Stable id used by references.",
+          "minLength": 1,
+          "pattern": "^\\S+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "number": {
+          "default": "",
+          "description": "The number the operator sees, e.g. \"12\" or \"12.5\". Quote numbers like \"1.10\" so YAML keeps the trailing zero.",
+          "title": "Number",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A color name or #rrggbb.",
+          "title": "Color"
+        },
+        "armed": {
+          "default": true,
+          "title": "Armed",
+          "type": "boolean"
+        },
+        "flagged": {
+          "default": false,
+          "title": "Flagged",
+          "type": "boolean"
+        },
+        "pre_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "title": "Pre Wait"
+        },
+        "post_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "title": "Post Wait"
+        },
+        "continue": {
+          "$ref": "#/$defs/ContinueMode",
+          "default": "none"
+        },
+        "type": {
+          "const": "wait",
+          "default": "wait",
+          "title": "Type",
+          "type": "string"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
+          "title": "Duration"
+        }
+      },
+      "title": "WaitCue",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A complete show: everything needed to build a workspace in a tool.",
+  "patternProperties": {
+    "^x-": {}
+  },
+  "properties": {
+    "cutey": {
+      "const": 1,
+      "default": 1,
+      "description": "File format version.",
+      "title": "Cutey",
+      "type": "integer"
+    },
+    "title": {
+      "default": "",
+      "title": "Title",
+      "type": "string"
+    },
+    "notes": {
+      "default": "",
+      "title": "Notes",
+      "type": "string"
+    },
+    "cue_lists": {
+      "items": {
+        "$ref": "#/$defs/CueList"
+      },
+      "title": "Cue Lists",
+      "type": "array"
+    }
+  },
+  "title": "Show",
+  "type": "object"
+}
