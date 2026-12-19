@@ -11,7 +11,6 @@ import yaml
 from pydantic import ValidationError
 
 from cutey import io
-from cutey.model import AudioCue
 
 
 def _format_location(loc: tuple[int | str, ...]) -> str:
@@ -49,9 +48,14 @@ def cmd_validate(args: argparse.Namespace) -> int:
             for warning in show.warnings():
                 print(f"{path}: warning: {warning}")
             base = Path(path).parent
-            for cue in show.walk():
-                if isinstance(cue, AudioCue) and not (base / cue.file).is_file():
-                    print(f"{path}: warning: {cue.label()}: file not found: {cue.file}")
+            for cue in show.media_cues():
+                media = show.media_path(cue)
+                if (base / media).is_file():
+                    continue
+                if cue.source:
+                    print(f"{path}: warning: {cue.label()}: {media} not downloaded yet (run: cutey media fetch {path})")
+                else:
+                    print(f"{path}: warning: {cue.label()}: file not found: {media}")
     return 1 if failed else 0
 
 
@@ -85,6 +89,29 @@ def cmd_export(args: argparse.Namespace) -> int:
     for warning in plan.warnings:
         print(f"warning: {warning}", file=sys.stderr)
     return 0
+
+
+def cmd_media_fetch(args: argparse.Namespace) -> int:
+    from cutey.fetch import FetchStatus, fetch_media
+
+    show = _load(args.input)
+    if show is None:
+        return 1
+    results = fetch_media(show, Path(args.input).parent, force=args.force)
+    if not results:
+        print("no cues have a source URL")
+    for r in results:
+        if r.status is FetchStatus.DOWNLOADED:
+            pinned = any(c.sha256 for c in show.media_cues() if show.media_path(c) == r.path)
+            hint = "" if pinned else f" (sha256: {r.sha256}; add it to the cue to pin this version)"
+            print(f"downloaded {r.path}{hint}")
+        elif r.status is FetchStatus.PRESENT:
+            print(f"present    {r.path}")
+        elif r.status is FetchStatus.VERIFIED:
+            print(f"verified   {r.path}")
+        else:
+            print(f"{r.status.value:<10} {r.path}: {r.message}", file=sys.stderr)
+    return 0 if all(r.ok for r in results) else 1
 
 
 def cmd_schema(args: argparse.Namespace) -> int:
@@ -121,6 +148,13 @@ def main(argv: list[str] | None = None) -> int:
         help="the show folder's path on the Mac; if omitted, the script asks for it",
     )
     p.set_defaults(func=cmd_export)
+
+    p = sub.add_parser("media", help="work with a show's media files")
+    media = p.add_subparsers(dest="media_command", required=True)
+    p = media.add_parser("fetch", help="download media from the cues' source URLs")
+    p.add_argument("input")
+    p.add_argument("--force", action="store_true", help="download again even if the file is already there")
+    p.set_defaults(func=cmd_media_fetch)
 
     p = sub.add_parser("schema", help="print the JSON Schema for show files")
     p.add_argument("-o", "--output", help="write to this file instead of standard output")

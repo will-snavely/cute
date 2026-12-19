@@ -25,7 +25,8 @@ from pydantic import (
     model_validator,
 )
 
-from cutey.model.base import CueBase, CuteyModel
+from cutey.model.base import CuteyModel
+from cutey.model.media import MediaCue
 from cutey.units import Duration, Level
 
 Name = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]+$")]
@@ -212,11 +213,10 @@ def default_matrix(file_channels: int, output_channels: Sequence[str]) -> dict[s
 # --- The audio cue -----------------------------------------------------------
 
 
-class AudioCue(CueBase):
+class AudioCue(MediaCue):
     """Plays an audio file."""
 
     type: Literal["audio"] = "audio"
-    file: str = Field(min_length=1, description="Path to the file, relative to the show file.")
     file_channels: PositiveInt | None = Field(
         None, description="Channels in the file. Read from the file when omitted."
     )

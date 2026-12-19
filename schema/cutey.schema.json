@@ -139,16 +139,50 @@
           "default": null,
           "description": "What happens if the cue is started while running. The tool's default if omitted."
         },
+        "file": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Path relative to the show file. With only a source, defaults to <media_dir>/<file name from the URL>.",
+          "title": "File"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "An http(s) URL to download the file from.",
+          "title": "Source"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The file's SHA-256, to check downloads and local copies against.",
+          "title": "Sha256"
+        },
         "type": {
           "const": "audio",
           "default": "audio",
           "title": "Type",
-          "type": "string"
-        },
-        "file": {
-          "description": "Path to the file, relative to the show file.",
-          "minLength": 1,
-          "title": "File",
           "type": "string"
         },
         "file_channels": {
@@ -277,9 +311,6 @@
           "type": "object"
         }
       },
-      "required": [
-        "file"
-      ],
       "title": "AudioCue",
       "type": "object"
     },
@@ -2204,6 +2235,13 @@
     "notes": {
       "default": "",
       "title": "Notes",
+      "type": "string"
+    },
+    "media_dir": {
+      "default": "media",
+      "description": "Where media downloaded from a source URL is stored, relative to the show file.",
+      "minLength": 1,
+      "title": "Media Dir",
       "type": "string"
     },
     "audio": {

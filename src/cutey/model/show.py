@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from typing import ClassVar, Literal
+from typing import Annotated, ClassVar, Literal
 
 from pydantic import Field, model_validator
 
 from cutey.model.audio import AudioCue, AudioSetup
 from cutey.model.base import ContinueMode, CuteyModel, new_id
 from cutey.model.cues import Cue, FadeCue, GroupCue, iter_cues
+from cutey.model.media import DEFAULT_MEDIA_DIR, MediaCue
 from cutey.model.triggers import CueTrigger, TimecodeSettings, TimecodeTrigger, timecode_frames
 from cutey.units import CueId
 
@@ -41,6 +42,10 @@ class Show(CuteyModel):
     cutey: Literal[1] = Field(FORMAT_VERSION, description="File format version.")
     title: str = ""
     notes: str = ""
+    media_dir: Annotated[str, Field(min_length=1)] = Field(
+        DEFAULT_MEDIA_DIR,
+        description="Where media downloaded from a source URL is stored, relative to the show file.",
+    )
     audio: AudioSetup = Field(default_factory=AudioSetup)
     cue_lists: list[CueList] = Field(default_factory=list)
 
@@ -94,7 +99,33 @@ class Show(CuteyModel):
                 problems.append(f"{cue.label()} targets unknown id {target!r}")
 
         problems.extend(self._trigger_problems())
+        problems.extend(self._media_problems())
         problems.extend(self._audio_problems())
+        return problems
+
+    def media_path(self, cue: MediaCue) -> str:
+        """Where a cue's file is (or will be once fetched), relative to the show file."""
+        return cue.local_file(self.media_dir)
+
+    def media_cues(self) -> Iterator[MediaCue]:
+        return (cue for cue in self.walk() if isinstance(cue, MediaCue))
+
+    def _media_problems(self) -> list[str]:
+        """Two cues may share a file only if they agree on where it comes from."""
+        problems: list[str] = []
+        first: dict[str, MediaCue] = {}
+        for cue in self.media_cues():
+            path = self.media_path(cue)
+            other = first.setdefault(path, cue)
+            if other is cue:
+                continue
+            if other.source != cue.source:
+                problems.append(
+                    f"{other.label()} and {cue.label()} both use {path!r} but "
+                    f"from different sources; give one of them its own 'file'"
+                )
+            elif cue.sha256 and other.sha256 and cue.sha256 != other.sha256:
+                problems.append(f"{other.label()} and {cue.label()} give {path!r} different sha256s")
         return problems
 
     def warnings(self) -> list[str]:

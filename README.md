@@ -20,6 +20,7 @@ python3 -m venv .venv
 cutey validate examples/basic.yaml        # check one or more show files
 cutey convert show.yaml show.json         # rewrite as JSON (or YAML)
 cutey schema -o schema/cutey.schema.json  # JSON Schema for editors
+cutey media fetch show.yaml               # download media from cues' source URLs
 cutey export qlab show.yaml -o show.applescript   # script that builds the cues in QLab 5
 ```
 

@@ -343,7 +343,7 @@ class _Builder:
             self.fade(cue, var)
 
     def audio(self, cue: AudioCue, var: str) -> None:
-        self.set(var, "file", MediaFile(cue.file))
+        self.set(var, "file", MediaFile(self.show.media_path(cue)))
         if cue.start:
             self.set(var, "start_time", cue.start)
         if cue.end is not None:
@@ -450,7 +450,7 @@ class _Builder:
         if cue.id not in self._file_channels:
             channels = cue.file_channels
             if channels is None and self.base_dir is not None:
-                channels = probe_channels(self.base_dir / cue.file)
+                channels = probe_channels(self.base_dir / self.show.media_path(cue))
             if channels is None:
                 self.warn(
                     cue,

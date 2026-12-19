@@ -87,6 +87,27 @@ into it, or when any of its triggers fires.
   Adapters for tools that build fades into the faded cue can fold them in.
 - `cutey validate` warns about media files that are missing.
 
+## Media files
+
+Media cues (audio now, video later) share `file`, `source` and `sha256`:
+
+- `file` is a path relative to the show file. `source` is an http(s) URL
+  to download it from. At least one is required.
+- With only a `source`, the file lives at `<media_dir>/<name from the
+  URL>`. `media_dir` is a show-level setting, default `media`. That path is
+  worked out when needed, never written into the show file. An explicit
+  `file` always wins.
+- Playback is always from the local copy; tools like QLab can't play from
+  a URL, and a show shouldn't depend on the network.
+- Two cues may share a path only if they agree on its source (and on
+  `sha256`, if both give one). Otherwise validation fails and asks for an
+  explicit `file`, so adding a cue never silently moves another's media.
+- `cutey media fetch show.yaml` downloads what's missing, once per file.
+  Files already present are checked against `sha256` when given and are
+  never overwritten without `--force`. A download that doesn't match its
+  `sha256` is discarded. Downloads without a `sha256` print their hash so
+  it can be pasted in to pin that version.
+
 ## QLab 5: what scripting allows
 
 From QLab 5's AppleScript and OSC docs (December 2026):

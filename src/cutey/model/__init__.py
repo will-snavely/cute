@@ -21,6 +21,7 @@ from cutey.model.cues import (
     WaitCue,
     iter_cues,
 )
+from cutey.model.media import DEFAULT_MEDIA_DIR, MediaCue
 from cutey.model.show import FORMAT_VERSION, CueList, Show
 from cutey.model.triggers import (
     CueEvent,
@@ -38,7 +39,9 @@ from cutey.model.triggers import (
 )
 
 __all__ = [
+    "DEFAULT_MEDIA_DIR",
     "FORMAT_VERSION",
+    "MediaCue",
     "AudioCue",
     "AudioDevice",
     "AudioOutput",

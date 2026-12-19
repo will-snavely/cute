@@ -1,11 +1,38 @@
-"""Reading facts about media files."""
+"""Media files: where they come from, and facts about them."""
 
 from __future__ import annotations
 
+import hashlib
+import posixpath
+import re
 import shutil
 import struct
 import subprocess
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+URL_SCHEMES = ("http", "https")
+
+
+def check_media_url(url: str) -> str:
+    """Raise ValueError unless ``url`` is an http(s) URL with a host."""
+    parts = urlsplit(url.strip())
+    if parts.scheme.lower() not in URL_SCHEMES or not parts.netloc:
+        raise ValueError(f"{url!r} is not an http or https URL")
+    return url.strip()
+
+
+def file_name_from_url(url: str) -> str:
+    """The file name to store a download under: the last part of the URL's path.
+
+    Characters that are awkward in file names become '_'. If the URL has no
+    usable name (``https://host/``), one is made from a hash of the URL.
+    """
+    name = unquote(posixpath.basename(urlsplit(url).path)).strip()
+    name = re.sub(r"[^\w .()-]", "_", name).strip(" .")
+    if not name:
+        name = "download-" + hashlib.sha1(url.encode()).hexdigest()[:8]
+    return name
 
 
 def probe_channels(path: str | Path) -> int | None:
