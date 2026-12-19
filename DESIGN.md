@@ -76,6 +76,35 @@ From QLab 5's AppleScript and OSC docs (December 2026):
 - Not found yet; check on a Mac: the fade cue's duration and curve
   properties, and whether the integrated fade's in/out times can be set.
 
+## The QLab exporter
+
+`cutey export qlab show.yaml -o show.applescript`, code in
+`src/cutey/export/qlab/`.
+
+- **Plan, then render.** `plan.py` turns a show into steps (make cue, set
+  property, set level, move) with neutral property names. `applescript.py`
+  renders the steps. An OSC sender can render the same plan later.
+- **Order:** make every cue list and cue, then set targets (so a cue can
+  target a later one), then move each cue to the end of its list or group.
+  Unnumbered cues get their number cleared, since QLab numbers new cues
+  automatically.
+- **Patches:** each audio device becomes a QLab patch, named by
+  `x-qlab: {patch: ...}` on the device, else by the device id. Its cue
+  outputs are the output channels the device routes, in show order. With
+  no devices, cues stay on the default patch, laid out the same way. The
+  script header and the CLI print what to set up by hand.
+- **One patch per cue:** a cue sending to outputs on two devices plays
+  through the patch covering the most of them; the rest are warned about.
+- **Levels:** an audio cue with `outputs` sets every cue output column:
+  unsent outputs to silence, and every crosspoint for sent ones (which
+  needs the file's channel count). Fades set only the levels they give.
+  -inf is written as -120 dB.
+- **Media:** paths are relative to a show folder on the Mac, given as
+  `--media-root` or chosen when the script runs. A missing file is
+  collected and reported in a dialog at the end rather than stopping the
+  script.
+- `examples/qlab-test/` is a test show with a checklist for a real QLab.
+
 ## Planned
 
 - **Light levels** 0-100.
@@ -102,8 +131,9 @@ From QLab 5's AppleScript and OSC docs (December 2026):
 
 0. Core model, basic cues (memo, wait, group, start, stop, pause), YAML/JSON,
    schema, validation, CLI. **Done.**
-1. Audio: audio and fade cues, outputs and devices (**model done**);
-   QLab exporter (next).
+1. Audio: audio and fade cues, outputs and devices, QLab AppleScript
+   exporter. **Done; waiting on testing with a real QLab.** Then a QLab OSC
+   sender.
 2. Lighting: console triggers, then levels, then Eos export.
 3. Video: surfaces, geometry, video cues.
 4. More targets. Candidates: ETC Eos (ASCII/CSV import, OSC; testable on

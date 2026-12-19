@@ -64,6 +64,27 @@ def cmd_convert(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_export(args: argparse.Namespace) -> int:
+    from cutey.export.qlab import to_applescript
+
+    show = _load(args.input)
+    if show is None:
+        return 1
+    script, plan = to_applescript(show, Path(args.input).parent, args.media_root)
+    if args.output == "-":
+        sys.stdout.write(script)
+    else:
+        out = Path(args.output)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(script, encoding="utf-8")
+        print(f"wrote {out} ({plan.cue_count} cues)", file=sys.stderr)
+    for line in plan.setup_sheet():
+        print(line, file=sys.stderr)
+    for warning in plan.warnings:
+        print(f"warning: {warning}", file=sys.stderr)
+    return 0
+
+
 def cmd_schema(args: argparse.Namespace) -> int:
     text = json.dumps(io.json_schema(), indent=2) + "\n"
     if args.output:
@@ -88,6 +109,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("output", help="output file, or - for standard output")
     p.add_argument("--to", choices=["yaml", "json"], help="format when writing to standard output")
     p.set_defaults(func=cmd_convert)
+
+    p = sub.add_parser("export", help="export a show for another tool")
+    p.add_argument("target", choices=["qlab"], help="qlab: an AppleScript that builds the cues in QLab 5")
+    p.add_argument("input")
+    p.add_argument("-o", "--output", default="-", help="output file, or - for standard output (default)")
+    p.add_argument(
+        "--media-root",
+        help="the show folder's path on the Mac; if omitted, the script asks for it",
+    )
+    p.set_defaults(func=cmd_export)
 
     p = sub.add_parser("schema", help="print the JSON Schema for show files")
     p.add_argument("-o", "--output", help="write to this file instead of standard output")

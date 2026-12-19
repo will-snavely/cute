@@ -1,0 +1,131 @@
+# yaml-language-server: $schema=../../schema/cutey.schema.json
+#
+# A test show for the QLab exporter. Every cue type and option the exporter
+# handles appears at least once. See README.md in this folder.
+cutey: 1
+title: cutey QLab test
+
+audio:
+  outputs:
+    - id: mains
+      channels: [L, R]
+    - id: sub
+  devices:
+    - id: test-device
+      name: Built-in output
+      routes:
+        mains: [1, 2]
+        sub: [1, 2]          # no sub on a laptop: send it to both speakers
+      x-qlab:
+        patch: Patch 1       # the QLab patch to use; change if yours differs
+
+cue_lists:
+  - id: main
+    name: cutey test
+    cues:
+      - type: memo
+        id: welcome
+        number: "1"
+        name: Welcome
+        notes: |-
+          Notes keep "quotes" and \backslashes\
+          across two lines.
+        color: green
+        flagged: true
+
+      - type: group
+        id: preshow
+        number: "2"
+        name: Preshow (timeline group)
+        mode: timeline
+        cues:
+          - type: audio
+            id: preshow-music
+            number: "2.1"
+            name: Looping stereo tone, mains + sub
+            file: media/tone-stereo.wav
+            loop: true
+            outputs:
+              mains: 0           # L -> L, R -> R
+              sub: -6            # both channels summed into the sub
+          - type: memo
+            id: preshow-memo
+            name: Unnumbered memo inside the group
+            armed: false
+
+      - type: fade
+        id: preshow-out
+        number: "3"
+        name: Fade out preshow, then stop it
+        target: preshow-music
+        duration: 4
+        level: -inf
+        stop_target_when_done: true
+
+      - type: audio
+        id: short-tone
+        number: "3.10"
+        name: Mono tone, left only, trimmed, 1.5x, played twice
+        file: media/tone-mono.wav
+        start: 0.25
+        end: 1.25
+        play_count: 2
+        rate: 1.5
+        preserve_pitch: false
+        fade_in: 0.5             # expect a warning: set by hand
+        outputs:
+          mains:
+            level: -3
+            matrix:
+              L: {1: 0}          # R gets nothing
+
+      - type: start
+        id: start-swap
+        number: "4"
+        name: Start cue 6 (a later cue)
+        target: swapped
+        continue: auto_continue
+
+      - type: wait
+        id: pause-wait
+        number: "5"
+        name: Two second wait
+        duration: 2s
+
+      - type: audio
+        id: swapped
+        number: "6"
+        name: Stereo tone with channels swapped
+        file: media/tone-stereo.wav
+        level: -6
+        pre_wait: 0.5
+        continue: auto_follow
+        outputs:
+          mains:
+            matrix:
+              L: {2: 0}
+              R: {1: 0}
+
+      - type: fade
+        id: swap-down
+        number: "7"
+        name: Relative fade of cue 6 mains, down 6 dB
+        target: swapped
+        duration: 1.5
+        mode: relative
+        curve: linear            # expect a warning: QLab's default curve is used
+        outputs:
+          mains: -6
+
+      - type: pause
+        id: pause-swap
+        number: "8"
+        name: Pause cue 6
+        target: swapped
+
+      - type: stop
+        id: stop-preshow
+        number: "9"
+        name: Stop the preshow group
+        target: preshow
+        post_wait: 1
