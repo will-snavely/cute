@@ -179,11 +179,33 @@
           "description": "The file's SHA-256, to check downloads and local copies against.",
           "title": "Sha256"
         },
-        "type": {
-          "const": "audio",
-          "default": "audio",
-          "title": "Type",
-          "type": "string"
+        "fade_in": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Fade up from silence (and black, for visuals).",
+          "title": "Fade In"
+        },
+        "fade_out": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Fade down at the end.",
+          "title": "Fade Out"
         },
         "file_channels": {
           "anyOf": [
@@ -196,7 +218,7 @@
             }
           ],
           "default": null,
-          "description": "Channels in the file. Read from the file when omitted.",
+          "description": "Audio channels in the file. Read from the file when omitted.",
           "title": "File Channels"
         },
         "start": {
@@ -269,39 +291,11 @@
             }
           ],
           "default": 0.0,
-          "description": "Main level, applied after the outputs.",
+          "description": "Main audio level, applied after the outputs.",
           "title": "Level"
         },
-        "fade_in": {
-          "anyOf": [
-            {
-              "minimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "string"
-            }
-          ],
-          "default": 0.0,
-          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
-          "title": "Fade In"
-        },
-        "fade_out": {
-          "anyOf": [
-            {
-              "minimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "string"
-            }
-          ],
-          "default": 0.0,
-          "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5).",
-          "title": "Fade Out"
-        },
         "outputs": {
-          "description": "Where the cue plays. Empty: leave routing to the tool's default.",
+          "description": "Where the sound plays. Empty: leave routing to the tool's default.",
           "patternProperties": {
             "^[A-Za-z0-9_-]+$": {
               "$ref": "#/$defs/Send"
@@ -309,6 +303,12 @@
           },
           "title": "Outputs",
           "type": "object"
+        },
+        "type": {
+          "const": "audio",
+          "default": "audio",
+          "title": "Type",
+          "type": "string"
         }
       },
       "title": "AudioCue",
@@ -471,10 +471,12 @@
                 "audio": "#/$defs/AudioCue",
                 "fade": "#/$defs/FadeCue",
                 "group": "#/$defs/GroupCue",
+                "image": "#/$defs/ImageCue",
                 "memo": "#/$defs/MemoCue",
                 "pause": "#/$defs/PauseCue",
                 "start": "#/$defs/StartCue",
                 "stop": "#/$defs/StopCue",
+                "video": "#/$defs/VideoCue",
                 "wait": "#/$defs/WaitCue"
               },
               "propertyName": "type"
@@ -500,6 +502,12 @@
               },
               {
                 "$ref": "#/$defs/AudioCue"
+              },
+              {
+                "$ref": "#/$defs/VideoCue"
+              },
+              {
+                "$ref": "#/$defs/ImageCue"
               },
               {
                 "$ref": "#/$defs/FadeCue"
@@ -557,9 +565,52 @@
       "title": "CueTrigger",
       "type": "object"
     },
+    "Display": {
+      "additionalProperties": false,
+      "description": "A physical output, and the part of a stage it shows.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "default": "",
+          "description": "The output's name as the computer shows it.",
+          "title": "Name",
+          "type": "string"
+        },
+        "stage": {
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "title": "Stage",
+          "type": "string"
+        },
+        "region": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Region"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The whole stage if omitted."
+        }
+      },
+      "required": [
+        "id",
+        "stage"
+      ],
+      "title": "Display",
+      "type": "object"
+    },
     "FadeCue": {
       "additionalProperties": false,
-      "description": "Changes the levels (and optionally the rate) of a playing cue over time.\n\nOnly what is given changes: ``level`` fades the target's main level,\n``outputs`` fades its output levels and crosspoints. Leave them out to\nleave those levels alone.",
+      "description": "Changes a playing cue's sound or picture over time.\n\nOnly what is given changes; leave a field out to leave it alone.\n\n- Sound (audio and video targets): ``level`` (main level) and\n  ``outputs`` (output levels and crosspoints).\n- Picture (video and image targets): ``opacity``, ``position``,\n  ``scale`` and ``rotation``.\n- ``rate`` for audio and video targets.\n\nA group target fades every cue in it.",
       "patternProperties": {
         "^x-": {}
       },
@@ -760,6 +811,62 @@
           "title": "Outputs",
           "type": "object"
         },
+        "opacity": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "maximum": 100,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "0-100, e.g. 50 or \"50%\"."
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Opacity"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Point"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "scale": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Scale"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rotation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rotation"
+        },
         "rate": {
           "anyOf": [
             {
@@ -799,6 +906,17 @@
         "relative"
       ],
       "title": "FadeMode",
+      "type": "string"
+    },
+    "Fit": {
+      "description": "How a cue's media is sized to its stage, before ``scale`` applies.",
+      "enum": [
+        "fit",
+        "fill",
+        "stretch",
+        "none"
+      ],
+      "title": "Fit",
       "type": "string"
     },
     "GroupCue": {
@@ -956,10 +1074,12 @@
                 "audio": "#/$defs/AudioCue",
                 "fade": "#/$defs/FadeCue",
                 "group": "#/$defs/GroupCue",
+                "image": "#/$defs/ImageCue",
                 "memo": "#/$defs/MemoCue",
                 "pause": "#/$defs/PauseCue",
                 "start": "#/$defs/StartCue",
                 "stop": "#/$defs/StopCue",
+                "video": "#/$defs/VideoCue",
                 "wait": "#/$defs/WaitCue"
               },
               "propertyName": "type"
@@ -985,6 +1105,12 @@
               },
               {
                 "$ref": "#/$defs/AudioCue"
+              },
+              {
+                "$ref": "#/$defs/VideoCue"
+              },
+              {
+                "$ref": "#/$defs/ImageCue"
               },
               {
                 "$ref": "#/$defs/FadeCue"
@@ -1031,6 +1157,306 @@
         "key"
       ],
       "title": "HotkeyTrigger",
+      "type": "object"
+    },
+    "ImageCue": {
+      "additionalProperties": false,
+      "description": "Shows a still image.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "description": "Stable id used by references.",
+          "minLength": 1,
+          "pattern": "^\\S+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "number": {
+          "default": "",
+          "description": "The number the operator sees, e.g. \"12\" or \"12.5\". Quote numbers like \"1.10\" so YAML keeps the trailing zero.",
+          "title": "Number",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A color name or #rrggbb.",
+          "title": "Color"
+        },
+        "armed": {
+          "default": true,
+          "title": "Armed",
+          "type": "boolean"
+        },
+        "flagged": {
+          "default": false,
+          "title": "Flagged",
+          "type": "boolean"
+        },
+        "pre_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Delay between the cue starting and it taking effect.",
+          "title": "Pre Wait"
+        },
+        "post_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "With continue: how long until the next cue starts, counted from this cue's start (auto_continue) or end (auto_follow).",
+          "title": "Post Wait"
+        },
+        "continue": {
+          "$ref": "#/$defs/ContinueMode",
+          "default": "none"
+        },
+        "triggers": {
+          "description": "Other things that start this cue; any one is enough.",
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "cue": "#/$defs/CueTrigger",
+                "hotkey": "#/$defs/HotkeyTrigger",
+                "midi": "#/$defs/MidiTrigger",
+                "osc": "#/$defs/OscTrigger",
+                "timecode": "#/$defs/TimecodeTrigger",
+                "wall_clock": "#/$defs/WallClockTrigger"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/HotkeyTrigger"
+              },
+              {
+                "$ref": "#/$defs/MidiTrigger"
+              },
+              {
+                "$ref": "#/$defs/TimecodeTrigger"
+              },
+              {
+                "$ref": "#/$defs/WallClockTrigger"
+              },
+              {
+                "$ref": "#/$defs/OscTrigger"
+              },
+              {
+                "$ref": "#/$defs/CueTrigger"
+              }
+            ]
+          },
+          "title": "Triggers",
+          "type": "array"
+        },
+        "retrigger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Retrigger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What happens if the cue is started while running. The tool's default if omitted."
+        },
+        "file": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Path relative to the show file. With only a source, defaults to <media_dir>/<file name from the URL>.",
+          "title": "File"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "An http(s) URL to download the file from.",
+          "title": "Source"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The file's SHA-256, to check downloads and local copies against.",
+          "title": "Sha256"
+        },
+        "fade_in": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Fade up from silence (and black, for visuals).",
+          "title": "Fade In"
+        },
+        "fade_out": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Fade down at the end.",
+          "title": "Fade Out"
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The stage to play on; the first stage if omitted.",
+          "title": "Stage"
+        },
+        "layer": {
+          "anyOf": [
+            {
+              "maximum": 1000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Stacking order, 0-1000; higher is on top. Tool default if omitted.",
+          "title": "Layer"
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 100.0,
+          "description": "0-100, e.g. 50 or \"50%\".",
+          "title": "Opacity"
+        },
+        "fit": {
+          "$ref": "#/$defs/Fit",
+          "default": "fit"
+        },
+        "position": {
+          "$ref": "#/$defs/Point",
+          "description": "Offset of the center from the stage's center."
+        },
+        "scale": {
+          "$ref": "#/$defs/Scale",
+          "description": "Applied after fit."
+        },
+        "rotation": {
+          "default": 0.0,
+          "description": "Degrees clockwise.",
+          "title": "Rotation",
+          "type": "number"
+        },
+        "type": {
+          "const": "image",
+          "default": "image",
+          "title": "Type",
+          "type": "string"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5)."
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How long to show it; until stopped if omitted.",
+          "title": "Duration"
+        }
+      },
+      "title": "ImageCue",
       "type": "object"
     },
     "MemoCue": {
@@ -1526,6 +1952,64 @@
       "title": "PauseCue",
       "type": "object"
     },
+    "Point": {
+      "additionalProperties": false,
+      "description": "An offset in pixels: x to the right, y down.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "x": {
+          "default": 0.0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "default": 0.0,
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "title": "Point",
+      "type": "object"
+    },
+    "Region": {
+      "additionalProperties": false,
+      "description": "A rectangle of a stage, in pixels from its top-left corner.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "x": {
+          "default": 0,
+          "minimum": 0,
+          "title": "X",
+          "type": "integer"
+        },
+        "y": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Y",
+          "type": "integer"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ],
+      "title": "Region",
+      "type": "object"
+    },
     "Retrigger": {
       "description": "What a cue does if started again while it is still running.",
       "enum": [
@@ -1538,6 +2022,29 @@
       ],
       "title": "Retrigger",
       "type": "string"
+    },
+    "Scale": {
+      "additionalProperties": false,
+      "description": "A size multiplier; write one number for both directions, or {x, y}.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "x": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "title": "Scale",
+      "type": "object"
     },
     "Send": {
       "additionalProperties": false,
@@ -1598,6 +2105,44 @@
         }
       },
       "title": "Send",
+      "type": "object"
+    },
+    "Stage": {
+      "additionalProperties": false,
+      "description": "A logical canvas cues are placed on.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "width": {
+          "description": "Pixels.",
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "description": "Pixels.",
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "width",
+        "height"
+      ],
+      "title": "Stage",
       "type": "object"
     },
     "StartCue": {
@@ -2001,6 +2546,412 @@
       "title": "ValueRange",
       "type": "object"
     },
+    "VideoCue": {
+      "additionalProperties": false,
+      "description": "Plays a video file, with its sound.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "description": "Stable id used by references.",
+          "minLength": 1,
+          "pattern": "^\\S+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "number": {
+          "default": "",
+          "description": "The number the operator sees, e.g. \"12\" or \"12.5\". Quote numbers like \"1.10\" so YAML keeps the trailing zero.",
+          "title": "Number",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A color name or #rrggbb.",
+          "title": "Color"
+        },
+        "armed": {
+          "default": true,
+          "title": "Armed",
+          "type": "boolean"
+        },
+        "flagged": {
+          "default": false,
+          "title": "Flagged",
+          "type": "boolean"
+        },
+        "pre_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Delay between the cue starting and it taking effect.",
+          "title": "Pre Wait"
+        },
+        "post_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "With continue: how long until the next cue starts, counted from this cue's start (auto_continue) or end (auto_follow).",
+          "title": "Post Wait"
+        },
+        "continue": {
+          "$ref": "#/$defs/ContinueMode",
+          "default": "none"
+        },
+        "triggers": {
+          "description": "Other things that start this cue; any one is enough.",
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "cue": "#/$defs/CueTrigger",
+                "hotkey": "#/$defs/HotkeyTrigger",
+                "midi": "#/$defs/MidiTrigger",
+                "osc": "#/$defs/OscTrigger",
+                "timecode": "#/$defs/TimecodeTrigger",
+                "wall_clock": "#/$defs/WallClockTrigger"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/HotkeyTrigger"
+              },
+              {
+                "$ref": "#/$defs/MidiTrigger"
+              },
+              {
+                "$ref": "#/$defs/TimecodeTrigger"
+              },
+              {
+                "$ref": "#/$defs/WallClockTrigger"
+              },
+              {
+                "$ref": "#/$defs/OscTrigger"
+              },
+              {
+                "$ref": "#/$defs/CueTrigger"
+              }
+            ]
+          },
+          "title": "Triggers",
+          "type": "array"
+        },
+        "retrigger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Retrigger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What happens if the cue is started while running. The tool's default if omitted."
+        },
+        "file": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Path relative to the show file. With only a source, defaults to <media_dir>/<file name from the URL>.",
+          "title": "File"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "An http(s) URL to download the file from.",
+          "title": "Source"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The file's SHA-256, to check downloads and local copies against.",
+          "title": "Sha256"
+        },
+        "fade_in": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Fade up from silence (and black, for visuals).",
+          "title": "Fade In"
+        },
+        "fade_out": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Fade down at the end.",
+          "title": "Fade Out"
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The stage to play on; the first stage if omitted.",
+          "title": "Stage"
+        },
+        "layer": {
+          "anyOf": [
+            {
+              "maximum": 1000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Stacking order, 0-1000; higher is on top. Tool default if omitted.",
+          "title": "Layer"
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 100.0,
+          "description": "0-100, e.g. 50 or \"50%\".",
+          "title": "Opacity"
+        },
+        "fit": {
+          "$ref": "#/$defs/Fit",
+          "default": "fit"
+        },
+        "position": {
+          "$ref": "#/$defs/Point",
+          "description": "Offset of the center from the stage's center."
+        },
+        "scale": {
+          "$ref": "#/$defs/Scale",
+          "description": "Applied after fit."
+        },
+        "rotation": {
+          "default": 0.0,
+          "description": "Degrees clockwise.",
+          "title": "Rotation",
+          "type": "number"
+        },
+        "file_channels": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Audio channels in the file. Read from the file when omitted.",
+          "title": "File Channels"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Where in the file to start playing.",
+          "title": "Start"
+        },
+        "end": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5)."
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where in the file to stop; the end if omitted.",
+          "title": "End"
+        },
+        "play_count": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "title": "Play Count",
+          "type": "integer"
+        },
+        "loop": {
+          "default": false,
+          "description": "Loop until stopped (overrides play_count).",
+          "title": "Loop",
+          "type": "boolean"
+        },
+        "rate": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "title": "Rate",
+          "type": "number"
+        },
+        "preserve_pitch": {
+          "default": true,
+          "title": "Preserve Pitch",
+          "type": "boolean"
+        },
+        "level": {
+          "anyOf": [
+            {
+              "maximum": 24.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Main audio level, applied after the outputs.",
+          "title": "Level"
+        },
+        "outputs": {
+          "description": "Where the sound plays. Empty: leave routing to the tool's default.",
+          "patternProperties": {
+            "^[A-Za-z0-9_-]+$": {
+              "$ref": "#/$defs/Send"
+            }
+          },
+          "title": "Outputs",
+          "type": "object"
+        },
+        "type": {
+          "const": "video",
+          "default": "video",
+          "title": "Type",
+          "type": "string"
+        },
+        "hold_last_frame": {
+          "default": false,
+          "description": "Keep showing the last frame when the video ends.",
+          "title": "Hold Last Frame",
+          "type": "boolean"
+        }
+      },
+      "title": "VideoCue",
+      "type": "object"
+    },
+    "VideoSetup": {
+      "additionalProperties": false,
+      "description": "The show's stages, and the displays that show them.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "stages": {
+          "items": {
+            "$ref": "#/$defs/Stage"
+          },
+          "title": "Stages",
+          "type": "array"
+        },
+        "displays": {
+          "items": {
+            "$ref": "#/$defs/Display"
+          },
+          "title": "Displays",
+          "type": "array"
+        }
+      },
+      "title": "VideoSetup",
+      "type": "object"
+    },
     "WaitCue": {
       "additionalProperties": false,
       "description": "Waits for a duration, typically used to time an auto-follow.",
@@ -2246,6 +3197,9 @@
     },
     "audio": {
       "$ref": "#/$defs/AudioSetup"
+    },
+    "video": {
+      "$ref": "#/$defs/VideoSetup"
     },
     "cue_lists": {
       "items": {

@@ -26,8 +26,16 @@ from pathlib import Path
 
 from cutey.media import probe_channels
 from cutey.model import (
-    AudioCue,
     AudioDevice,
+    Display,
+    Fit,
+    ImageCue,
+    MediaCue,
+    PlaybackCue,
+    Stage,
+    VideoCue,
+    VideoSetup,
+    VisualCue,
     AudioSetup,
     ContinueMode,
     FadeCue,
@@ -120,6 +128,11 @@ PROPERTIES = (
     "continue_mode", "target", "duration", "mode", "file", "start_time", "end_time",
     "play_count", "infinite_loop", "rate", "preserve_pitch", "patch",
     "stop_target_when_done", "audio_fade_mode",
+    # video
+    "stage", "layer", "opacity", "fill_stage", "fill_style", "translation_x", "translation_y",
+    "scale_x", "scale_y", "preserve_aspect_ratio", "hold_at_end",
+    "do_opacity", "do_translation", "do_scale", "do_rotation", "rotation_type", "rotation",
+    "video_fade_mode",
 )
 
 
@@ -147,6 +160,16 @@ class QLabPatch:
 
 
 @dataclass
+class QLabStage:
+    """A QLab stage the show needs."""
+
+    name: str
+    """The stage's name in QLab."""
+    stage: Stage
+    displays: list[Display]
+
+
+@dataclass
 class QLabPlan:
     title: str
     steps: list[Step]
@@ -155,6 +178,7 @@ class QLabPlan:
     cue_count: int
     media_dir: str = "media"
     """The show's media_dir, for rebasing paths onto a media folder."""
+    stages: list[QLabStage] = field(default_factory=list)
 
     def relative_to_media_dir(self) -> QLabPlan:
         """A copy whose media paths start at the show's media_dir, not the show folder.
@@ -185,10 +209,10 @@ class QLabPlan:
         return any(isinstance(s, SetProperty) and isinstance(s.value, MediaFile) for s in self.steps)
 
     def setup_sheet(self) -> list[str]:
-        """What to set up by hand in QLab before running: the audio patches."""
-        if not self.patches:
-            return []
-        lines = ["Audio output patches (Workspace Settings > Audio):"]
+        """What to set up by hand in QLab before running: audio patches and video stages."""
+        lines: list[str] = []
+        if self.patches:
+            lines.append("Audio output patches (Workspace Settings > Audio):")
         for patch in self.patches:
             if patch.name is None:
                 lines.append(f"  The workspace's default patch, with {len(patch.columns)} cue outputs:")
@@ -199,6 +223,20 @@ class QLabPlan:
                 dests = patch.routes.get(column)
                 to = f" -> device output {', '.join(map(str, dests))}" if dests else ""
                 lines.append(f"    cue output {i}: {label}{to}")
+        if self.stages:
+            lines.append("Video stages (Workspace Settings > Video):")
+        for s in self.stages:
+            title = f" ({s.stage.name})" if s.stage.name else ""
+            lines.append(f"  Stage {s.name!r}{title}, {s.stage.width} x {s.stage.height}:")
+            if not s.displays:
+                lines.append("    (no displays given)")
+            for d in s.displays:
+                device = f" {d.name!r}" if d.name else f" {d.id!r}"
+                r = d.region
+                part = (
+                    f"the region at {r.x},{r.y} sized {r.width} x {r.height}" if r else "the whole stage"
+                )
+                lines.append(f"    output{device} shows {part}")
         return lines
 
 
@@ -237,6 +275,19 @@ def _patches(setup: AudioSetup) -> list[QLabPatch]:
         name = ext.get("patch") if isinstance(ext, dict) and ext.get("patch") else device.id
         patches.append(patch(str(name), device, [c for c in every if c in routes], routes))
     return patches
+
+
+def _stage_name(stage: Stage) -> str:
+    """A stage's name in QLab: x-qlab.stage if given, else its id."""
+    ext = stage.extension("qlab")
+    return str(ext["stage"]) if isinstance(ext, dict) and ext.get("stage") else stage.id
+
+
+def _stages(setup: VideoSetup) -> list[QLabStage]:
+    return [
+        QLabStage(_stage_name(s), s, [d for d in setup.displays if d.stage == s.id])
+        for s in setup.stages
+    ]
 
 
 _CONTINUE = {
@@ -315,6 +366,7 @@ class _Builder:
             warnings=self.warnings,
             cue_count=len(cues),
             media_dir=self.show.media_dir,
+            stages=_stages(self.show.video),
         )
 
     def place(self, cues: list[Cue], parent: str) -> None:
@@ -366,13 +418,52 @@ class _Builder:
             self.set(var, "duration", cue.duration)
         elif isinstance(cue, GroupCue):
             self.set(var, "mode", Enum(cue.mode.value))
-        elif isinstance(cue, AudioCue):
-            self.audio(cue, var)
         elif isinstance(cue, FadeCue):
             self.fade(cue, var)
+        if isinstance(cue, MediaCue):
+            self.media(cue, var)
+        if isinstance(cue, PlaybackCue):
+            self.playback(cue, var)
+        if isinstance(cue, VisualCue):
+            self.visual(cue, var)
+        if isinstance(cue, VideoCue) and cue.hold_last_frame:
+            self.set(var, "hold_at_end", True)
+        if isinstance(cue, ImageCue) and cue.duration is not None:
+            self.warn(cue, "an image's duration can't be set by script yet; QLab shows it until stopped")
 
-    def audio(self, cue: AudioCue, var: str) -> None:
+    def media(self, cue: MediaCue, var: str) -> None:
         self.set(var, "file", MediaFile(self.show.media_path(cue)))
+        if cue.fade_in or cue.fade_out:
+            self.warn(cue, "QLab's fade-in/out lengths can't be set by script; set them by hand")
+
+    def visual(self, cue: VisualCue, var: str) -> None:
+        stage = self.show.video.stage_for(cue.stage)
+        if stage is not None:
+            self.set(var, "stage", _stage_name(stage))
+        if cue.layer is not None:
+            self.set(var, "layer", cue.layer)
+        if cue.opacity != 100:
+            self.set(var, "opacity", cue.opacity / 100)
+        self.set(var, "fill_stage", cue.fit is not Fit.NONE)
+        if cue.fit is not Fit.NONE:
+            self.set(var, "fill_style", Enum(cue.fit.value))
+        self.geometry(var, cue.position.x, cue.position.y, cue.scale.x, cue.scale.y, skip_defaults=True)
+        if cue.rotation:
+            self.warn(cue, "rotation can't be set on a QLab video cue by script yet; set it by hand")
+
+    def geometry(self, var: str, x: float | None, y: float | None, sx: float | None, sy: float | None,
+                 skip_defaults: bool = False) -> None:
+        """Position and scale, converted to QLab's: y up instead of down."""
+        if x is not None and not (skip_defaults and x == 0 and y == 0):
+            self.set(var, "translation_x", x)
+            self.set(var, "translation_y", -y if y else 0.0)
+        if sx is not None and not (skip_defaults and sx == 1 and sy == 1):
+            if sx != sy:
+                self.set(var, "preserve_aspect_ratio", False)
+            self.set(var, "scale_x", sx)
+            self.set(var, "scale_y", sy)
+
+    def playback(self, cue: PlaybackCue, var: str) -> None:
         if cue.start:
             self.set(var, "start_time", cue.start)
         if cue.end is not None:
@@ -384,8 +475,6 @@ class _Builder:
         if cue.rate != 1:
             self.set(var, "rate", cue.rate)
             self.set(var, "preserve_pitch", Enum("enabled" if cue.preserve_pitch else "disabled"))
-        if cue.fade_in or cue.fade_out:
-            self.warn(cue, "QLab's fade-in/out lengths can't be set by script; set them by hand")
 
         patch = self.patch_for(cue)
         if patch is not None and patch.name is not None:
@@ -413,23 +502,27 @@ class _Builder:
         self.set(var, "duration", cue.duration)
         if cue.stop_target_when_done:
             self.set(var, "stop_target_when_done", True)
-        if cue.mode is FadeMode.RELATIVE:
+        relative = cue.mode is FadeMode.RELATIVE
+        if relative and cue.fades_sound:
             self.set(var, "audio_fade_mode", Enum("relative"))
+        if relative and cue.fades_picture:
+            self.set(var, "video_fade_mode", Enum("relative"))
         if cue.curve is not FadeCurve.S_CURVE:
             self.warn(cue, "the fade curve can't be set by script yet; QLab will use its default")
         if cue.rate is not None:
             self.warn(cue, "fading the rate isn't supported by the QLab exporter yet")
+        self.fade_picture(cue, var)
         if cue.level is not None:
             self.level(var, 0, 0, cue.level)
         if not cue.outputs:
             return
 
-        # A group's audio cues are assumed to share a patch; use the first one's.
+        # A group's cues are assumed to share a patch; use the first one with sound.
         target = self.show.find(cue.target)
-        if isinstance(target, AudioCue):
+        if isinstance(target, PlaybackCue):
             audio = target
         elif isinstance(target, GroupCue):
-            audio = next((c for c in iter_cues(target.cues) if isinstance(c, AudioCue)), None)
+            audio = next((c for c in iter_cues(target.cues) if isinstance(c, PlaybackCue)), None)
         else:
             audio = None
         patch = self.patch_for(audio) if audio is not None else None
@@ -451,9 +544,24 @@ class _Builder:
         if missing:
             self.warn(cue, f"not on the target's patch, left out: {', '.join(missing)}")
 
-    # --- facts about audio cues
+    def fade_picture(self, cue: FadeCue, var: str) -> None:
+        if cue.opacity is not None:
+            self.set(var, "do_opacity", True)
+            self.set(var, "opacity", cue.opacity / 100)
+        if cue.position is not None:
+            self.set(var, "do_translation", True)
+            self.geometry(var, cue.position.x, cue.position.y, None, None)
+        if cue.scale is not None:
+            self.set(var, "do_scale", True)
+            self.geometry(var, None, None, cue.scale.x, cue.scale.y)
+        if cue.rotation is not None:
+            self.set(var, "do_rotation", True)
+            self.set(var, "rotation_type", 3)  # Z: rotation in the picture's plane
+            self.set(var, "rotation", -cue.rotation)  # QLab counts counterclockwise
 
-    def patch_for(self, cue: AudioCue) -> QLabPatch | None:
+    # --- facts about cues with sound
+
+    def patch_for(self, cue: PlaybackCue) -> QLabPatch | None:
         """The patch an audio cue plays through; None if it gives no outputs."""
         if cue.id in self._cue_patch:
             return self._cue_patch[cue.id]
@@ -475,7 +583,7 @@ class _Builder:
         self._cue_patch[cue.id] = patch
         return patch
 
-    def channels_of(self, cue: AudioCue) -> int | None:
+    def channels_of(self, cue: PlaybackCue) -> int | None:
         if cue.id not in self._file_channels:
             channels = cue.file_channels
             if channels is None and self.base_dir is not None:

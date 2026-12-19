@@ -87,6 +87,35 @@ into it, or when any of its triggers fires.
   Adapters for tools that build fades into the faded cue can fold them in.
 - `cutey validate` warns about media files that are missing.
 
+## Video
+
+- **Stages and displays** mirror audio outputs and devices. `video.stages`
+  are logical canvases with a pixel size (the design). `video.displays`
+  are physical outputs, each showing a stage or a `region` of it (the
+  venue), so a wide cyc is one stage split across two projectors.
+- **`video` and `image` cues** share the visual fields: `stage` (the
+  first stage if omitted), `layer` (0-1000, higher on top), `opacity`
+  (0-100), `fit` (`fit` | `fill` | `stretch` | `none`), `position`,
+  `scale` (one number or `{x, y}`, applied after fit) and `rotation`
+  (degrees clockwise).
+- **Coordinates are screen-style:** pixels, x right, y down. `position`
+  is the offset of the media's center from the stage's center; a region
+  is a rectangle from the stage's top-left.
+- Video cues also have everything an audio cue plays with (trim, loop,
+  rate, level, `outputs`), plus `hold_last_frame`. Images have an
+  optional `duration` (until stopped if omitted). `fade_in`/`fade_out`
+  are on every media cue.
+- **Fades** gain `opacity`, `position`, `scale` and `rotation`. Sound
+  fields need a target with sound, picture fields a target with a
+  picture; groups accept both.
+- **QLab:** both cue types become QLab video cues. Each stage is a QLab
+  stage named by `x-qlab: {stage: ...}` or its id; stages can't be
+  configured by script, so the setup sheet lists them with their
+  displays. The exporter converts opacity to 0-1 and flips y (QLab's
+  points up). It can't set a video cue's rotation or an image's duration
+  by script yet, and warns about both. `examples/qlab-video-test/` has a
+  checklist.
+
 ## Media files
 
 Media cues (audio now, video later) share `file`, `source` and `sha256`:
@@ -191,7 +220,8 @@ From QLab 5's AppleScript and OSC docs (December 2026):
    exporter. **Done; waiting on testing with a real QLab.** Then a QLab OSC
    sender.
 2. Lighting: console triggers, then levels, then Eos export.
-3. Video: surfaces, geometry, video cues.
+3. Video: stages, displays, video and image cues, picture fades, QLab
+   export. **Done; waiting on testing with a real QLab.**
 4. More targets. Candidates: ETC Eos (ASCII/CSV import, OSC; testable on
    Windows with Eos Nomad), USITT ASCII, grandMA3, QLC+, Show Cue Systems
    (XML, Windows), Linux Show Player (JSON), and paperwork (CSV, PDF/HTML

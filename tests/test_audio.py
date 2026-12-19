@@ -167,7 +167,7 @@ def test_fade_only_sets_what_is_given():
 
 
 def test_fade_must_target_audio_or_group():
-    with pytest.raises(ValidationError, match="can only fade an audio or group cue"):
+    with pytest.raises(ValidationError, match="can only fade an audio, video, image or group cue"):
         make_show(MemoCue(id="m"), FadeCue(target="m"))
 
 

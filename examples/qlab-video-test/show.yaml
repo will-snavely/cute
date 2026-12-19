@@ -1,0 +1,95 @@
+# yaml-language-server: $schema=../../schema/cutey.schema.json
+#
+# A test show for the QLab exporter's video support. See README.md here.
+cutey: 1
+title: cutey QLab video test
+
+audio:
+  outputs:
+    - id: mains
+      channels: [L, R]       # no devices: cues stay on QLab's default patch
+
+video:
+  stages:
+    - id: main
+      name: Main screen
+      width: 1920
+      height: 1080
+      x-qlab:
+        stage: Stage 1       # the QLab stage to use; change if yours differs
+  displays:
+    - id: screen
+      name: Second display or a window
+      stage: main
+
+cue_lists:
+  - id: main
+    name: cutey video test
+    cues:
+      - type: video
+        id: clip
+        number: "1"
+        name: Test clip, fit to stage, with sound, holds last frame
+        file: media/clip.mp4
+        file_channels: 2
+        hold_last_frame: true
+        outputs:
+          mains: -6
+
+      - type: image
+        id: bars-small
+        number: "2"
+        name: Bars at native size, half scale, up-right, 80% opacity, on top
+        file: media/bars.png
+        fit: none
+        scale: 0.5
+        position: {x: 400, y: -200}   # right and UP (y down is positive)
+        opacity: 80%
+        layer: 900
+
+      - type: image
+        id: bars-stretched
+        number: "3"
+        name: Bars stretched over the stage, 50% opacity, rotated (expect a warning)
+        file: media/bars.png
+        fit: stretch
+        opacity: 50
+        layer: 100
+        rotation: 10                  # expect a warning: set by hand
+        duration: 10s                 # expect a warning: QLab shows it until stopped
+
+      - type: fade
+        id: bars-move
+        number: "4"
+        name: Fade cue 2 to the center, full size, opaque, tilted 15 degrees
+        target: bars-small
+        duration: 3
+        opacity: 100
+        position: {x: 0, y: 0}
+        scale: 1
+        rotation: 15                  # clockwise
+
+      - type: video
+        id: clip-squashed
+        number: "5"
+        name: Clip, squashed to half height, 1 s to 4 s, looping, half speed
+        file: media/clip.mp4
+        file_channels: 2
+        fit: none
+        scale: {x: 1, y: 0.5}
+        start: 1
+        end: 4
+        loop: true
+        rate: 0.5
+        outputs:
+          mains: -12
+
+      - type: fade
+        id: clip-out
+        number: "6"
+        name: Fade cue 5's picture and sound out, then stop it
+        target: clip-squashed
+        duration: 2
+        opacity: 0
+        level: -inf
+        stop_target_when_done: true

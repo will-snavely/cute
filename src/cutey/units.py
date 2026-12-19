@@ -170,5 +170,29 @@ Level = Annotated[
 """An audio level in dB. -inf is silence."""
 
 
+# --- Percentages -------------------------------------------------------------
+
+
+def _strip_percent(value: Any) -> Any:
+    if isinstance(value, str) and value.strip().endswith("%"):
+        return value.strip()[:-1].strip()
+    return value
+
+
+Percent = Annotated[
+    float,
+    BeforeValidator(_strip_percent),
+    Field(ge=0, le=100, allow_inf_nan=False),
+    PlainSerializer(lambda v: int(v) if v.is_integer() else v, when_used="json"),
+    WithJsonSchema(
+        {
+            "anyOf": [{"type": "number", "minimum": 0, "maximum": 100}, {"type": "string"}],
+            "description": "0-100, e.g. 50 or \"50%\".",
+        }
+    ),
+]
+"""A percentage from 0 to 100."""
+
+
 CueId = Annotated[str, Field(min_length=1, pattern=r"^\S+$")]
 """A stable identifier used for references between cues. No whitespace."""

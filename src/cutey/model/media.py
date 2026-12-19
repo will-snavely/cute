@@ -9,6 +9,7 @@ from pydantic import AfterValidator, BeforeValidator, Field, model_validator
 
 from cutey.media import check_media_url, file_name_from_url
 from cutey.model.base import CueBase
+from cutey.units import Duration
 
 DEFAULT_MEDIA_DIR = "media"
 
@@ -38,6 +39,8 @@ class MediaCue(CueBase):
     sha256: Sha256 | None = Field(
         None, description="The file's SHA-256, to check downloads and local copies against."
     )
+    fade_in: Duration = Field(0.0, description="Fade up from silence (and black, for visuals).")
+    fade_out: Duration = Field(0.0, description="Fade down at the end.")
 
     @model_validator(mode="after")
     def check_file_or_source(self) -> MediaCue:

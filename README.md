@@ -3,8 +3,8 @@
 Describe a live show's cue list once, in YAML, JSON or Python, then convert it
 for show-control tools such as QLab.
 
-Status: basic cues and audio work, with an exporter to QLab 5. Video and
-lighting are still to come. See [DESIGN.md](DESIGN.md).
+Status: basic cues, triggers, audio, video and images work, with an
+exporter to QLab 5. Lighting is still to come. See [DESIGN.md](DESIGN.md).
 
 ## Setup
 

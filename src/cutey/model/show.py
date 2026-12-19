@@ -7,7 +7,8 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import Field, model_validator
 
-from cutey.model.audio import AudioCue, AudioSetup
+from cutey.model.audio import AudioSetup, PlaybackCue
+from cutey.model.video import VideoSetup, VisualCue
 from cutey.model.base import ContinueMode, CuteyModel, new_id
 from cutey.model.cues import Cue, FadeCue, GroupCue, iter_cues
 from cutey.model.media import DEFAULT_MEDIA_DIR, MediaCue
@@ -47,6 +48,7 @@ class Show(CuteyModel):
         description="Where media downloaded from a source URL is stored, relative to the show file.",
     )
     audio: AudioSetup = Field(default_factory=AudioSetup)
+    video: VideoSetup = Field(default_factory=VideoSetup)
     cue_lists: list[CueList] = Field(default_factory=list)
 
     def walk(self) -> Iterator[Cue]:
@@ -101,6 +103,7 @@ class Show(CuteyModel):
         problems.extend(self._trigger_problems())
         problems.extend(self._media_problems())
         problems.extend(self._audio_problems())
+        problems.extend(self._video_problems())
         return problems
 
     def media_path(self, cue: MediaCue) -> str:
@@ -203,14 +206,32 @@ class Show(CuteyModel):
                 visit(id)
         return loops
 
+    def _fade_problems(self, cue: FadeCue) -> list[str]:
+        target = self.find(cue.target)
+        if target is None or isinstance(target, GroupCue):
+            return []
+        if not isinstance(target, (PlaybackCue, VisualCue)):
+            return [f"{cue.label()} can only fade an audio, video, image or group cue"]
+        problems = []
+        if (cue.fades_sound or cue.rate is not None) and not isinstance(target, PlaybackCue):
+            problems.append(f"{cue.label()} fades sound or rate, but its target has no sound")
+        if cue.fades_picture and not isinstance(target, VisualCue):
+            problems.append(f"{cue.label()} fades the picture, but its target has none")
+        return problems
+
+    def _video_problems(self) -> list[str]:
+        problems: list[str] = []
+        for cue in self.walk():
+            if isinstance(cue, VisualCue) and cue.stage is not None and self.video.stage(cue.stage) is None:
+                problems.append(f"{cue.label()} plays on unknown stage {cue.stage!r}")
+        return problems
+
     def _audio_problems(self) -> list[str]:
         problems: list[str] = []
         for cue in self.walk():
             if isinstance(cue, FadeCue):
-                target = self.find(cue.target)
-                if target is not None and not isinstance(target, (AudioCue, GroupCue)):
-                    problems.append(f"{cue.label()} can only fade an audio or group cue")
-            if not isinstance(cue, (AudioCue, FadeCue)):
+                problems.extend(self._fade_problems(cue))
+            if not isinstance(cue, (PlaybackCue, FadeCue)):
                 continue
             for output_id, send in cue.outputs.items():
                 output = self.audio.output(output_id)

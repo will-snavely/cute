@@ -210,15 +210,14 @@ def default_matrix(file_channels: int, output_channels: Sequence[str]) -> dict[s
     return {ch: {i + 1: 0.0} for i, ch in enumerate(output_channels) if i < file_channels}
 
 
-# --- The audio cue -----------------------------------------------------------
+# --- Cues that play sound ----------------------------------------------------
 
 
-class AudioCue(MediaCue):
-    """Plays an audio file."""
+class PlaybackCue(MediaCue):
+    """A cue that plays a time-based file with sound: audio and video cues."""
 
-    type: Literal["audio"] = "audio"
     file_channels: PositiveInt | None = Field(
-        None, description="Channels in the file. Read from the file when omitted."
+        None, description="Audio channels in the file. Read from the file when omitted."
     )
     start: Duration = Field(0.0, description="Where in the file to start playing.")
     end: Duration | None = Field(None, description="Where in the file to stop; the end if omitted.")
@@ -226,16 +225,14 @@ class AudioCue(MediaCue):
     loop: bool = Field(False, description="Loop until stopped (overrides play_count).")
     rate: float = Field(1.0, gt=0)
     preserve_pitch: bool = True
-    level: Level = Field(0.0, description="Main level, applied after the outputs.")
-    fade_in: Duration = 0.0
-    fade_out: Duration = 0.0
+    level: Level = Field(0.0, description="Main audio level, applied after the outputs.")
     outputs: Sends = Field(
         default_factory=dict,
-        description="Where the cue plays. Empty: leave routing to the tool's default.",
+        description="Where the sound plays. Empty: leave routing to the tool's default.",
     )
 
     @model_validator(mode="after")
-    def check_times(self) -> AudioCue:
+    def check_times(self) -> PlaybackCue:
         if self.end is not None and self.end <= self.start:
             raise ValueError("end must be after start")
         return self
@@ -253,3 +250,9 @@ class AudioCue(MediaCue):
         if channels is None:
             raise ValueError(f"{self.label()}: the file's channel count is needed for default routing")
         return default_matrix(channels, output.channels)
+
+
+class AudioCue(PlaybackCue):
+    """Plays an audio file."""
+
+    type: Literal["audio"] = "audio"

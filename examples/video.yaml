@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=../schema/cutey.schema.json
+#
+# Video: a wide cyc made of two projectors, plus a downstage screen.
+cutey: 1
+title: Video example
+
+video:
+  stages:                     # the design: canvases cues are placed on
+    - id: cyc
+      name: Cyc
+      width: 3840
+      height: 1080
+    - id: ds-screen
+      name: Downstage screen
+      width: 1920
+      height: 1080
+  displays:                   # the venue: which output shows which part
+    - id: proj-l
+      name: Projector L
+      stage: cyc
+      region: {x: 0, y: 0, width: 1920, height: 1080}
+    - id: proj-r
+      name: Projector R
+      stage: cyc
+      region: {x: 1920, y: 0, width: 1920, height: 1080}
+    - id: tv
+      name: Downstage TV
+      stage: ds-screen        # no region: the whole stage
+
+cue_lists:
+  - id: main
+    name: Main
+    cues:
+      - type: video
+        id: sky
+        number: "1"
+        name: Sky across the cyc
+        file: media/sky.mov
+        stage: cyc
+        fit: fill             # cover the whole cyc, cropping if needed
+        loop: true
+        fade_in: 3
+
+      - type: image
+        id: title
+        number: "2"
+        name: Title card, top right of the cyc
+        source: https://example.com/show/title.png
+        stage: cyc
+        fit: none
+        position: {x: 1200, y: -300}   # pixels from center; y down
+        scale: 0.75
+        layer: 800
+
+      - type: fade
+        id: title-out
+        number: "3"
+        name: Title drifts down and fades out
+        target: title
+        duration: 4
+        opacity: 0
+        position: {x: 1200, y: 0}
+        stop_target_when_done: true

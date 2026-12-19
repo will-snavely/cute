@@ -55,6 +55,24 @@ _PROPERTY_NAMES = {
     "patch": "audio output patch name",
     "stop_target_when_done": "stop target when done",
     "audio_fade_mode": "audio fade mode",
+    "stage": "stage name",
+    "layer": "layer",
+    "opacity": "opacity",
+    "fill_stage": "fill stage",
+    "fill_style": "fill style",
+    "translation_x": "translation x",
+    "translation_y": "translation y",
+    "scale_x": "scale x",
+    "scale_y": "scale y",
+    "preserve_aspect_ratio": "preserve aspect ratio",
+    "hold_at_end": "hold at end",
+    "do_opacity": "do opacity",
+    "do_translation": "do translation",
+    "do_scale": "do scale",
+    "do_rotation": "do rotation",
+    "rotation_type": "rotation type",
+    "rotation": "rotation",
+    "video_fade_mode": "video fade mode",
 }
 
 _CUE_TYPES = {
@@ -65,6 +83,8 @@ _CUE_TYPES = {
     "stop": "stop",
     "pause": "pause",
     "audio": "audio",
+    "video": "video",
+    "image": "video",  # QLab plays stills with a video cue
     "fade": "fade",
 }
 

@@ -15,7 +15,8 @@ from pydantic import Field
 
 from cutey.model.audio import AudioCue, Sends
 from cutey.model.base import CueBase, TargetingCue
-from cutey.units import Duration, Level
+from cutey.model.video import ImageCue, Point, Scale, VideoCue
+from cutey.units import Duration, Level, Percent
 
 
 class MemoCue(CueBase):
@@ -62,11 +63,17 @@ class FadeMode(StrEnum):
 
 
 class FadeCue(TargetingCue):
-    """Changes the levels (and optionally the rate) of a playing cue over time.
+    """Changes a playing cue's sound or picture over time.
 
-    Only what is given changes: ``level`` fades the target's main level,
-    ``outputs`` fades its output levels and crosspoints. Leave them out to
-    leave those levels alone.
+    Only what is given changes; leave a field out to leave it alone.
+
+    - Sound (audio and video targets): ``level`` (main level) and
+      ``outputs`` (output levels and crosspoints).
+    - Picture (video and image targets): ``opacity``, ``position``,
+      ``scale`` and ``rotation``.
+    - ``rate`` for audio and video targets.
+
+    A group target fades every cue in it.
     """
 
     type: Literal["fade"] = "fade"
@@ -75,8 +82,20 @@ class FadeCue(TargetingCue):
     mode: FadeMode = FadeMode.ABSOLUTE
     level: Level | None = None
     outputs: Sends = Field(default_factory=dict)
+    opacity: Percent | None = None
+    position: Point | None = None
+    scale: Scale | None = None
+    rotation: float | None = None
     rate: float | None = Field(None, gt=0)
     stop_target_when_done: bool = False
+
+    @property
+    def fades_sound(self) -> bool:
+        return self.level is not None or bool(self.outputs)
+
+    @property
+    def fades_picture(self) -> bool:
+        return any(v is not None for v in (self.opacity, self.position, self.scale, self.rotation))
 
 
 class GroupMode(StrEnum):
@@ -101,7 +120,7 @@ class GroupCue(CueBase):
 
 
 Cue = Annotated[
-    MemoCue | WaitCue | StartCue | StopCue | PauseCue | GroupCue | AudioCue | FadeCue,
+    MemoCue | WaitCue | StartCue | StopCue | PauseCue | GroupCue | AudioCue | VideoCue | ImageCue | FadeCue,
     Field(discriminator="type"),
 ]
 """Any cue."""
