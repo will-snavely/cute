@@ -168,8 +168,20 @@ Media cues (audio now, video later) share `file`, `source` and `sha256`:
 - Media stays in Drive; cues refer to it by file id or by folder + name.
   The show computer gets local copies with `cute drive login` and
   `cute media fetch`.
+- **Two ways to run the Python side**, chosen at build time:
+  - `cute serve` (default build): the FastAPI app below.
+  - Static hosting (`VITE_BACKEND=pyodide`, `npm run build:pages`; GitHub
+    Pages via `.github/workflows/pages.yml`): the library runs in the
+    browser on Pyodide, in a Web Worker (`web/src/py/worker.ts`). The
+    worker loads Pyodide and its pydantic/PyYAML from the jsDelivr CDN
+    (pinned version), and the cute wheel from the site (`py/`, with a
+    content hash in the URL). Google settings come from `VITE_GOOGLE_*`
+    at build time.
+  - Both call the same framework-free functions in
+    `src/cute/web/service.py` (`service.call(name, json)` for the worker),
+    so behavior can't drift. Importing it must not pull in FastAPI (tested).
 - **Backend** (`src/cute/web/app.py`, `cute serve`): a stateless FastAPI
-  app over the library. The browser sends the whole show with each call.
+  app over `service.py`. The browser sends the whole show with each call.
   - `GET /api/config`: Google client id, API key and app id, from
     `CUTE_GOOGLE_CLIENT_ID`, `CUTE_GOOGLE_API_KEY`, `CUTE_GOOGLE_APP_ID`.
   - `GET /api/schema`: the show JSON Schema, which drives the inspector.

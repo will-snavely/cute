@@ -1,6 +1,22 @@
+// The library's operations, from one of two places:
+//
+// - "server" (default): the cute Python API (`cute serve`).
+// - "pyodide": the same Python code running in the browser, for the hosted
+//   static app (GitHub Pages). Chosen at build time with VITE_BACKEND=pyodide.
+
 import type { CheckResult, ExportResult, GoogleConfig, JsonSchema, Show } from "./types";
 
 export type Format = "yaml" | "json";
+type RelativeTo = "show" | "media";
+
+interface Backend {
+  config(): Promise<{ google: GoogleConfig | null }>;
+  schema(): Promise<JsonSchema>;
+  check(show: Show): Promise<CheckResult>;
+  parse(text: string, format: Format): Promise<CheckResult>;
+  format(show: Show, format: Format): Promise<{ text: string; valid: boolean }>;
+  exportQLab(show: Show, mediaRoot: string | null, relativeTo: RelativeTo): Promise<ExportResult | CheckResult>;
+}
 
 async function request<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(path, {
@@ -14,19 +30,67 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export const api = {
-  config: () => request<{ google: GoogleConfig | null }>("/api/config"),
-  schema: () => request<JsonSchema>("/api/schema"),
-  check: (show: Show) => request<CheckResult>("/api/check", { show }),
-  parse: (text: string, format: Format) => request<CheckResult>("/api/parse", { text, format }),
-  format: (show: Show, format: Format) =>
-    request<{ text: string; valid: boolean }>("/api/format", { show, format }),
-  async exportQLab(show: Show, media_root: string | null, relative_to: "show" | "media") {
-    const result = await request<ExportResult | CheckResult>("/api/export/qlab", {
-      show,
-      media_root,
-      relative_to,
+const serverBackend: Backend = {
+  config: () => request("/api/config"),
+  schema: () => request("/api/schema"),
+  check: (show) => request("/api/check", { show }),
+  parse: (text, format) => request("/api/parse", { text, format }),
+  format: (show, format) => request("/api/format", { show, format }),
+  exportQLab: (show, media_root, relative_to) => request("/api/export/qlab", { show, media_root, relative_to }),
+};
+
+function googleFromEnv(): GoogleConfig | null {
+  const env = import.meta.env;
+  if (!env.VITE_GOOGLE_CLIENT_ID) return null;
+  return {
+    client_id: env.VITE_GOOGLE_CLIENT_ID,
+    api_key: env.VITE_GOOGLE_API_KEY ?? "",
+    app_id: env.VITE_GOOGLE_APP_ID ?? "",
+  };
+}
+
+function pyodideBackend(): Backend {
+  const worker = new Worker(new URL("./py/worker.ts", import.meta.url), { type: "module" });
+  const wheelUrl = new URL(__CUTE_WHEEL__, document.baseURI).href;
+  const pending = new Map<number, { resolve: (v: any) => void; reject: (e: Error) => void }>();
+  let next = 0;
+  worker.onmessage = (event: MessageEvent) => {
+    const { id, result, error } = event.data;
+    const p = pending.get(id);
+    if (!p) return;
+    pending.delete(id);
+    if (error) p.reject(new Error(error));
+    else p.resolve(result);
+  };
+  const run = <T>(op: string, args?: object): Promise<T> =>
+    new Promise((resolve, reject) => {
+      const id = next++;
+      pending.set(id, { resolve, reject });
+      worker.postMessage({ id, op, args, wheelUrl });
     });
+  return {
+    config: async () => ({ google: googleFromEnv() }),
+    schema: () => run("schema"),
+    check: (show) => run("check", { show }),
+    parse: (text, format) => run("parse", { text, format }),
+    format: (show, format) => run("format", { show, format }),
+    exportQLab: (show, media_root, relative_to) => run("export_qlab", { show, media_root, relative_to }),
+  };
+}
+
+export const inBrowser = import.meta.env.VITE_BACKEND === "pyodide";
+
+let backend: Backend | null = null;
+const get = (): Backend => (backend ??= inBrowser ? pyodideBackend() : serverBackend);
+
+export const api = {
+  config: () => get().config(),
+  schema: () => get().schema(),
+  check: (show: Show) => get().check(show),
+  parse: (text: string, format: Format) => get().parse(text, format),
+  format: (show: Show, format: Format) => get().format(show, format),
+  async exportQLab(show: Show, mediaRoot: string | null, relativeTo: RelativeTo): Promise<ExportResult> {
+    const result = await get().exportQLab(show, mediaRoot, relativeTo);
     if ("script" in result) return result;
     throw new Error(result.errors.map((e) => e.message).join("\n") || "the show has problems");
   },

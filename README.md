@@ -64,6 +64,20 @@ While the consent screen is in Testing, Google expires the sign-in after
 A browser editor for shows: cue lists, an inspector, problem checking and
 QLab export. Shows open from and save to your Google Drive or local files.
 
+**Hosted:** https://will-snavely.github.io/cute/. It's fully static: the
+cute Python library runs in your browser with
+[Pyodide](https://pyodide.org), so nothing is sent to a server. The first
+visit downloads about 10 MB of Python runtime; later visits use the cache.
+The `Test and deploy` workflow rebuilds it on every push to `main`. To
+build the same thing locally:
+
+```sh
+pip wheel --no-deps -w web/public/py .   # the library, for the browser
+cd web && npm run build:pages            # into web/dist; serve it with any static server
+```
+
+**Local, with a Python server:**
+
 ```sh
 pip install -e '.[web]'
 cd web && npm install && npm run build && cd ..   # builds into src/cute/web/static
@@ -79,16 +93,24 @@ Cloud project as above:
 
 1. Enable the **Google Picker API** too.
 2. Create an **OAuth client ID** of type **Web application**. Under
-   *Authorized JavaScript origins* add where the app runs, such as
-   `http://localhost:8000` and `http://localhost:5173`, and later the
-   hosted address.
-3. Create an **API key**, restricted to the Picker API and your origins.
-4. Set the environment for `cute serve`:
-   ```sh
-   export CUTE_GOOGLE_CLIENT_ID=....apps.googleusercontent.com
-   export CUTE_GOOGLE_API_KEY=...
-   export CUTE_GOOGLE_APP_ID=...   # the project number
-   ```
+   *Authorized JavaScript origins* add where the app runs:
+   `https://will-snavely.github.io` for the hosted app, and
+   `http://localhost:8000` and `http://localhost:5173` for local use.
+3. Create an **API key**, restricted to the Picker API and those origins.
+4. Give the app the three values:
+   - Hosted: in the GitHub repo's *Settings > Secrets and variables >
+     Actions > Variables*, set `GOOGLE_CLIENT_ID`, `GOOGLE_API_KEY` and
+     `GOOGLE_APP_ID` (the project number), then rerun the workflow. They
+     aren't secret: any browser app's client id and key are visible in the page.
+   - `cute serve`:
+     ```sh
+     export CUTE_GOOGLE_CLIENT_ID=....apps.googleusercontent.com
+     export CUTE_GOOGLE_API_KEY=...
+     export CUTE_GOOGLE_APP_ID=...   # the project number
+     ```
+   - The OAuth consent screen must list `drive.file`. While it's in
+     Testing, only the test users you add can sign in; publishing it needs
+     no Google review for `drive.file`.
 
 The app asks only for `drive.file`: it can see the show files you pick or
 save with it, nothing else. Your Google token stays in the browser; the

@@ -7,3 +7,4 @@ build/
 src/cute/web/static/
 web/node_modules/
 web/dist/
+web/public/py/

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, formatFor, type Format } from "./api";
+import { api, formatFor, inBrowser, type Format } from "./api";
 import { CueListView } from "./components/CueList";
 import { ExportDialog } from "./components/ExportDialog";
 import { ObjectForm, type CueOption } from "./components/ObjectForm";
@@ -45,7 +45,18 @@ export function App() {
   const drive = useRef<Drive | null>(null);
 
   useEffect(() => {
-    api.schema().then(setSchema, (e) => setMessage({ text: `Can't reach the server: ${e.message}`, error: true }));
+    if (inBrowser) setMessage({ text: "Starting up: loading Python in the browser (about 10 MB the first time)…" });
+    api.schema().then(
+      (s) => {
+        setSchema(s);
+        if (inBrowser) setMessage(null);
+      },
+      (e) =>
+        setMessage({
+          text: inBrowser ? `Couldn't start Python in the browser: ${e.message}` : `Can't reach the server: ${e.message}`,
+          error: true,
+        }),
+    );
     api.config().then((c) => {
       setGoogle(c.google);
       if (c.google) drive.current = new Drive(c.google);
