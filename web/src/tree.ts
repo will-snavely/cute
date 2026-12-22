@@ -116,6 +116,22 @@ export function insertAfter(cues: Cue[], selectedId: string | null, cue: Cue): C
   return insertAt(cues, next, cue);
 }
 
+/** Which of moveBy / indent / outdent would change anything for this cue. */
+export function availableMoves(cues: Cue[], id: string | null) {
+  const none = { up: false, down: false, indent: false, outdent: false };
+  const path = id ? findPath(cues, id) : null;
+  if (!path) return none;
+  const index = path[path.length - 1];
+  const parent = path.slice(0, -1);
+  const siblings = parent.length ? (getAt(cues, parent).cues ?? []) : cues;
+  return {
+    up: index > 0,
+    down: index < siblings.length - 1,
+    indent: index > 0 && siblings[index - 1].type === "group",
+    outdent: parent.length > 0,
+  };
+}
+
 export function moveBy(cues: Cue[], id: string, delta: -1 | 1): Cue[] {
   const path = findPath(cues, id);
   if (!path) return cues;

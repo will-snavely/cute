@@ -72,13 +72,22 @@ code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fo
 .tabs { display: flex; gap: 0.25rem; padding: 0.5rem 0.75rem 0; border-bottom: 1px solid var(--line); }
 .tabs button { border-bottom: none; border-radius: 4px 4px 0 0; background: transparent; }
 .tabs button.active { background: var(--panel); border-color: var(--line); }
-.tabs .show-settings { margin-left: auto; }
+.tabs .media-chip { margin-left: auto; align-self: center; margin-bottom: 0.25rem; border-bottom: 1px solid var(--line); border-radius: 4px; }
+.tabs .show-settings { margin-left: 0.25rem; }
 
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; padding: 0.5rem 0.75rem; background: var(--panel); }
 .toolbar .label { color: var(--muted); margin-right: 0.25rem; }
 .toolbar .spacer { flex: 1; }
 .toolbar .auto-number { margin-left: 0.5rem; color: var(--muted); font-size: 0.85em; display: flex; align-items: center; gap: 0.3rem; }
 .toolbar .add { font-size: 0.85em; text-transform: capitalize; }
+.selection-bar { padding-top: 0; border-bottom: 1px solid var(--line); }
+.selection-bar button { font-size: 0.85em; }
+.selection-bar .selection-name { min-width: 8rem; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.button-group { display: inline-flex; }
+.button-group button { border-radius: 0; }
+.button-group button + button { margin-left: -1px; }
+.button-group button:first-child { border-radius: 4px 0 0 4px; }
+.button-group button:last-child { border-radius: 0 4px 4px 0; }
 
 .list-scroll { flex: 1; overflow: auto; display: flex; flex-direction: column; }
 .list-scroll > .cue-table { flex: 1 0 auto; }

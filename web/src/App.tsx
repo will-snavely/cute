@@ -9,6 +9,7 @@ import { cueSchema, fieldsOf } from "./schema";
 import {
   CUE_TYPES,
   cueLabel,
+  availableMoves,
   cueLabels,
   editable,
   findPath,
@@ -134,6 +135,7 @@ export function App() {
   const warningIds = useMemo(() => new Set(warnings.map((e) => e.cue_id).filter(Boolean) as string[]), [warnings]);
 
   const labels = useMemo(() => cueLabels(show), [show]);
+  const moves = useMemo(() => availableMoves(cues, selectedId), [cues, selectedId]);
   const cueOptions: CueOption[] = useMemo(
     () => [...labels].filter(([id]) => id !== selectedId).map(([id, label]) => ({ id, label })),
     [labels, selectedId],
@@ -539,22 +541,6 @@ export function App() {
             <button className="add-tab" onClick={addList} title="Add a cue list">
               +
             </button>
-            <button className={`show-settings ${panel.kind === "show" ? "active" : ""}`} onClick={() => setPanel({ kind: "show" })}>
-              Show settings
-            </button>
-          </div>
-          <div className="toolbar">
-            <span className="label">Add</span>
-            {CUE_TYPES.map((t) => (
-              <button key={t} className={`add type-${t}`} onClick={() => addCue(t)}>
-                {t}
-              </button>
-            ))}
-            <label className="auto-number" title="Give new cues a number from the cues around them">
-              <input type="checkbox" checked={autoNumber} onChange={(e) => setAutoNumber(e.target.checked)} /> Number
-              new cues
-            </label>
-            <span className="spacer" />
             <button
               className="media-chip"
               onClick={() => (mediaFolder ? setPanel({ kind: "show" }) : remembered ? reconnectFolder() : linkFolder())}
@@ -570,19 +556,52 @@ export function App() {
                   ? `Reconnect media: ${remembered.name}`
                   : "Link media folder…"}
             </button>
-            <button onClick={() => selectedId && editCues((c) => moveBy(c, selectedId, -1))} disabled={!selected} title="Move up">
-              ↑
+            <button className={`show-settings ${panel.kind === "show" ? "active" : ""}`} onClick={() => setPanel({ kind: "show" })}>
+              Show settings
             </button>
-            <button onClick={() => selectedId && editCues((c) => moveBy(c, selectedId, 1))} disabled={!selected} title="Move down">
-              ↓
-            </button>
-            <button onClick={() => selectedId && editCues((c) => indent(c, selectedId))} disabled={!selected} title="Into the group above">
-              →
-            </button>
-            <button onClick={() => selectedId && editCues((c) => outdent(c, selectedId))} disabled={!selected} title="Out of its group">
-              ←
-            </button>
-            <button className="danger" onClick={deleteCue} disabled={!selected} title="Delete">
+          </div>
+          <div className="toolbar">
+            <span className="label">Add</span>
+            {CUE_TYPES.map((t) => (
+              <button key={t} className={`add type-${t}`} onClick={() => addCue(t)}>
+                {t}
+              </button>
+            ))}
+            <label className="auto-number" title="Give new cues a number from the cues around them">
+              <input type="checkbox" checked={autoNumber} onChange={(e) => setAutoNumber(e.target.checked)} /> Number
+              new cues
+            </label>
+          </div>
+          <div className="toolbar selection-bar" role="toolbar" aria-label="Selected cue">
+            <span className="label selection-name" title={selectedId ? labels.get(selectedId) : undefined}>
+              {selectedId ? `Selected: ${labels.get(selectedId)}` : "No cue selected"}
+            </span>
+            <span className="button-group">
+              <button onClick={() => selectedId && editCues((c) => moveBy(c, selectedId, -1))} disabled={!moves.up} title="Move up">
+                ↑ Up
+              </button>
+              <button onClick={() => selectedId && editCues((c) => moveBy(c, selectedId, 1))} disabled={!moves.down} title="Move down">
+                ↓ Down
+              </button>
+            </span>
+            <span className="button-group">
+              <button
+                onClick={() => selectedId && editCues((c) => indent(c, selectedId))}
+                disabled={!moves.indent}
+                title="Move into the group just above (or drag it onto a group)"
+              >
+                → Into group above
+              </button>
+              <button
+                onClick={() => selectedId && editCues((c) => outdent(c, selectedId))}
+                disabled={!moves.outdent}
+                title="Move out of its group, to just after the group"
+              >
+                ← Out of group
+              </button>
+            </span>
+            <span className="spacer" />
+            <button className="danger" onClick={deleteCue} disabled={!selected} title="Delete the selected cue">
               Delete
             </button>
           </div>

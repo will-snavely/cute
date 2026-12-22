@@ -245,6 +245,10 @@ Media cues (audio now, video later) share `file`, `source` and `sha256`:
     is uploaded.
   - `tree.ts`: pure cue-tree operations (insert, move, indent into the
     group above, outdent, flatten, `moveTo` for drag and drop).
+  - Layout: the tab row holds show-wide things (lists, media folder, show
+    settings); below it the Add row, then a row for the selected cue (move
+    up/down, into/out of a group, delete), each disabled when it would do
+    nothing (`availableMoves`).
   - Drag and drop in the cue list: dropping on the top or bottom quarter of
     a row puts the cue before or after it; the middle of a group row puts
     it inside (at the end); below the list moves it to the end of the

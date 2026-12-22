@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cueLabels, findPath, flatten, indent, insertAfter, moveBy, moveTo, outdent, removeAt, setField } from "./tree";
+import { availableMoves, cueLabels, findPath, flatten, indent, insertAfter, moveBy, moveTo, outdent, removeAt, setField } from "./tree";
 import type { Cue, Show } from "./types";
 
 const memo = (id: string): Cue => ({ type: "memo", id });
@@ -9,6 +9,14 @@ const ids = (cues: Cue[]): unknown => cues.map((c) => (c.cues ? { [c.id]: ids(c.
 
 describe("tree", () => {
   const cues = [memo("a"), group("g", [memo("b"), memo("c")]), memo("d")];
+
+  it("knows which moves would change anything", () => {
+    expect(availableMoves(cues, null)).toEqual({ up: false, down: false, indent: false, outdent: false });
+    expect(availableMoves(cues, "a")).toEqual({ up: false, down: true, indent: false, outdent: false });
+    expect(availableMoves(cues, "d")).toEqual({ up: true, down: false, indent: true, outdent: false });
+    expect(availableMoves(cues, "b")).toEqual({ up: false, down: true, indent: false, outdent: true });
+    expect(availableMoves(cues, "c")).toEqual({ up: true, down: false, indent: false, outdent: true });
+  });
 
   it("finds paths", () => {
     expect(findPath(cues, "c")).toEqual([1, 1]);
