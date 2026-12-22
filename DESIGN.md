@@ -158,16 +158,50 @@ Media cues (audio now, video later) share `file`, `source` and `sha256`:
   Google libraries are only needed for signing in (`pip install
   'cutey[drive]'`).
 
-## Web app (planned)
+## Web app
 
 - Hosted. Shows are YAML files in the user's own Google Drive, opened and
   saved from the browser with Google's file picker and the narrow
   `drive.file` permission, so the server stores no user data and never
-  sees media or tokens.
+  sees media or tokens. Local files (open, download) work too, and are all
+  there is when the server has no Google settings.
 - Media stays in Drive; cues refer to it by file id or by folder + name.
   The show computer gets local copies with `cutey drive login` and
   `cutey media fetch`.
-- A small stateless Python API (validate, export) wraps the library.
+- **Backend** (`src/cutey/web/app.py`, `cutey serve`): a stateless FastAPI
+  app over the library. The browser sends the whole show with each call.
+  - `GET /api/config`: Google client id, API key and app id, from
+    `CUTEY_GOOGLE_CLIENT_ID`, `CUTEY_GOOGLE_API_KEY`, `CUTEY_GOOGLE_APP_ID`.
+  - `GET /api/schema`: the show JSON Schema, which drives the inspector.
+  - `POST /api/check`: errors and warnings, each with the `cue_id` and
+    `field` it's about and the `path` in the data. Show-wide checks are
+    deferred (`DEFER_CHECKS`, `Show.issues()`), so a show with a broken
+    reference still reads and its problems point at their cues. Pydantic
+    locations are mapped to data paths by walking the data and dropping
+    union tags.
+  - `POST /api/parse`: file text to show; also returns the raw data so a
+    file with errors can still be opened and fixed.
+  - `POST /api/format`: show to YAML/JSON text (as-is if it doesn't validate).
+  - `POST /api/export/qlab`: script, file name, setup sheet, warnings; 422
+    with the errors if the show has problems.
+  - Serves the built frontend from `src/cutey/web/static/`.
+- **Frontend** (`web/`, React + TypeScript + Vite; builds into the package):
+  - The editor keeps the show as loose JSON and lets the server validate
+    (debounced), so a half-typed value is never lost or rewritten.
+  - The frontend makes ids (`crypto.randomUUID()`) for new cues and lists.
+  - `tree.ts`: pure cue-tree operations (insert, move, indent into the
+    group above, outdent, flatten).
+  - `schema.ts`: inspector fields from the JSON Schema: text, number,
+    "flex" (number or unit string like `5s`, `-inf`), checkbox, enum
+    dropdown, a cue picker for `target`, and YAML text for structured
+    values (outputs, triggers, sources, audio and video setup).
+  - `drive.ts`: Google Identity Services token client (token kept in page
+    memory only), Google Picker for opening files and choosing a save
+    folder, Drive REST for read, update and multipart create.
+  - Cue list tabs (click the active tab for list settings), a show settings
+    panel, a problems panel that jumps to the cue, and an export dialog.
+- Not yet: drag and drop, undo, richer editors for outputs/triggers/sources,
+  picking Drive media for a cue, a "show package" download.
 
 ## QLab 5: what scripting allows
 
@@ -254,6 +288,8 @@ From QLab 5's AppleScript and OSC docs (December 2026):
 2. Lighting: console triggers, then levels, then Eos export.
 3. Video: stages, displays, video and image cues, picture fades, QLab
    export. **Done; waiting on testing with a real QLab.**
+3a. Web app skeleton: API, cue list, inspector, Drive and local files, QLab
+   export. **Done; Google sign-in untested with a real Google project.**
 4. More targets. Candidates: ETC Eos (ASCII/CSV import, OSC; testable on
    Windows with Eos Nomad), USITT ASCII, grandMA3, QLC+, Show Cue Systems
    (XML, Windows), Linux Show Player (JSON), and paperwork (CSV, PDF/HTML

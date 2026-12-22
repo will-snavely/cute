@@ -82,6 +82,13 @@ def test_parse_yaml_keeps_numbers(client):
     assert result["show"]["cue_lists"][0]["cues"][0]["number"] == "1.10"
 
 
+def test_parse_invalid_show_returns_data(client):
+    text = "cutey: 1\ncue_lists:\n  - cues:\n      - {type: wait, id: w, duration: soon}\n"
+    result = client.post("/api/parse", json={"text": text}).json()
+    assert not result["ok"] and result["show"] is None
+    assert result["data"]["cue_lists"][0]["cues"][0]["duration"] == "soon"
+
+
 def test_parse_bad_text(client):
     result = client.post("/api/parse", json={"text": "cutey: [", "format": "yaml"}).json()
     assert not result["ok"] and "can't read" in result["errors"][0]["message"]

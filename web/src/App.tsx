@@ -1,0 +1,489 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { api, formatFor, type Format } from "./api";
+import { CueListView } from "./components/CueList";
+import { ExportDialog } from "./components/ExportDialog";
+import { ObjectForm, type CueOption } from "./components/ObjectForm";
+import { Drive, mimeTypeFor } from "./drive";
+import { chooseFile, download, fileNameFor } from "./files";
+import { cueSchema, fieldsOf } from "./schema";
+import {
+  CUE_TYPES,
+  cueLabel,
+  editable,
+  findPath,
+  getAt,
+  indent,
+  insertAfter,
+  moveBy,
+  newCue,
+  newCueList,
+  newShow,
+  outdent,
+  removeAt,
+  setField,
+  updateAt,
+  walk,
+} from "./tree";
+import type { ApiIssue, CheckResult, Cue, GoogleConfig, JsonSchema, Show } from "./types";
+
+type Source = { kind: "local"; name: string } | { kind: "drive"; id: string; name: string; parent?: string };
+type Panel = { kind: "cue" } | { kind: "list" } | { kind: "show" };
+
+export function App() {
+  const [schema, setSchema] = useState<JsonSchema | null>(null);
+  const [google, setGoogle] = useState<GoogleConfig | null>(null);
+  const [show, setShow] = useState<Show>(newShow);
+  const [listIndex, setListIndex] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [panel, setPanel] = useState<Panel>({ kind: "cue" });
+  const [source, setSource] = useState<Source | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [check, setCheck] = useState<CheckResult | null>(null);
+  const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const drive = useRef<Drive | null>(null);
+
+  useEffect(() => {
+    api.schema().then(setSchema, (e) => setMessage({ text: `Can't reach the server: ${e.message}`, error: true }));
+    api.config().then((c) => {
+      setGoogle(c.google);
+      if (c.google) drive.current = new Drive(c.google);
+    });
+  }, []);
+
+  // Check the show on the server shortly after each change.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      api.check(show).then(setCheck, () => setCheck(null));
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [show]);
+
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (dirty) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const flash = (text: string, error = false) => setMessage({ text, error });
+
+  const edit = useCallback((fn: (show: Show) => Show) => {
+    setShow((s) => fn(s));
+    setDirty(true);
+  }, []);
+
+  const list = show.cue_lists[Math.min(listIndex, show.cue_lists.length - 1)];
+  const cues = list?.cues ?? [];
+
+  const editCues = (fn: (cues: Cue[]) => Cue[]) =>
+    edit((s) => ({
+      ...s,
+      cue_lists: s.cue_lists.map((l, i) => (i === listIndex ? { ...l, cues: fn(l.cues) } : l)),
+    }));
+
+  const selectedPath = selectedId ? findPath(cues, selectedId) : null;
+  const selected = selectedPath ? getAt(cues, selectedPath) : null;
+
+  // --- issues
+
+  const errors = check?.errors ?? [];
+  const warnings = check?.warnings ?? [];
+  const errorIds = useMemo(() => new Set(errors.map((e) => e.cue_id).filter(Boolean) as string[]), [errors]);
+  const warningIds = useMemo(() => new Set(warnings.map((e) => e.cue_id).filter(Boolean) as string[]), [warnings]);
+
+  const labels = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const l of show.cue_lists) {
+      m.set(l.id, `List: ${l.name || l.id}`);
+      for (const c of walk(l.cues)) m.set(c.id, cueLabel(c));
+    }
+    return m;
+  }, [show]);
+  const cueOptions: CueOption[] = useMemo(
+    () => [...labels].filter(([id]) => id !== selectedId).map(([id, label]) => ({ id, label })),
+    [labels, selectedId],
+  );
+
+  const goToIssue = (issue: ApiIssue) => {
+    if (issue.cue_id) {
+      const index = show.cue_lists.findIndex((l) => findPath(l.cues, issue.cue_id!));
+      if (index >= 0) {
+        setListIndex(index);
+        setSelectedId(issue.cue_id);
+        setPanel({ kind: "cue" });
+      }
+    } else if (issue.path[0] === "cue_lists" && typeof issue.path[1] === "number") {
+      setListIndex(issue.path[1]);
+      setPanel({ kind: "list" });
+    } else {
+      setPanel({ kind: "show" });
+    }
+  };
+
+  // --- cue operations
+
+  const addCue = (type: string) => {
+    const cue = newCue(type);
+    editCues((c) => insertAfter(c, selectedId, cue));
+    setSelectedId(cue.id);
+    setPanel({ kind: "cue" });
+  };
+  const deleteCue = () => {
+    if (!selectedPath) return;
+    editCues((c) => removeAt(c, selectedPath));
+    setSelectedId(null);
+  };
+  const changeCue = (key: string, value: unknown) => {
+    if (!selectedPath) return;
+    if (key === "id" && typeof value === "string" && value) setSelectedId(value);
+    editCues((c) => updateAt(c, selectedPath, (cue) => setField(cue, key, value)));
+  };
+
+  // --- files
+
+  const open = (text: string, format: Format, from: Source) =>
+    api.parse(text, format).then((result) => {
+      const data = result.show ?? result.data;
+      if (!data) {
+        flash(result.errors.map((e) => e.message).join("; "), true);
+        return;
+      }
+      setShow(editable(data));
+      setListIndex(0);
+      setSelectedId(null);
+      setPanel({ kind: "cue" });
+      setSource(from);
+      setDirty(false);
+      flash(result.ok ? `Opened ${from.name}` : `Opened ${from.name}, which has problems: see below`, !result.ok);
+    });
+
+  const confirmDiscard = () => !dirty || window.confirm("Discard unsaved changes?");
+
+  const newFile = () => {
+    if (!confirmDiscard()) return;
+    setShow(newShow());
+    setSource(null);
+    setSelectedId(null);
+    setListIndex(0);
+    setDirty(false);
+  };
+
+  const openLocal = async () => {
+    if (!confirmDiscard()) return;
+    const file = await chooseFile(".yaml,.yml,.json");
+    if (file) await open(await file.text(), formatFor(file.name), { kind: "local", name: file.name });
+  };
+
+  const downloadFile = async (format: Format) => {
+    const { text } = await api.format(show, format);
+    const name = source?.kind === "local" && formatFor(source.name) === format ? source.name : fileNameFor(show.title, format);
+    download(name, text, format === "json" ? "application/json" : "application/x-yaml");
+    if (source?.kind !== "drive") {
+      setSource({ kind: "local", name });
+      setDirty(false);
+    }
+  };
+
+  const withDrive = async (fn: (d: Drive) => Promise<void>) => {
+    if (!drive.current) return;
+    try {
+      await fn(drive.current);
+      setSignedIn(drive.current.signedIn);
+    } catch (e) {
+      setSignedIn(drive.current.signedIn);
+      flash(e instanceof Error ? e.message : String(e), true);
+    }
+  };
+
+  const openDrive = () =>
+    withDrive(async (d) => {
+      if (!confirmDiscard()) return;
+      const file = await d.pickFile();
+      if (!file) return;
+      const text = await d.read(file.id);
+      await open(text, formatFor(file.name), { kind: "drive", ...file });
+    });
+
+  const saveDriveAs = () =>
+    withDrive(async (d) => {
+      const folder = await d.pickFolder();
+      if (!folder) return;
+      const name = fileNameFor(show.title, "yaml");
+      const { text } = await api.format(show, "yaml");
+      const file = await d.create(name, text, mimeTypeFor(name), folder.id);
+      setSource({ kind: "drive", ...file });
+      setDirty(false);
+      flash(`Saved ${file.name} in ${folder.name}`);
+    });
+
+  const save = () => {
+    if (source?.kind !== "drive") {
+      if (google) saveDriveAs();
+      else downloadFile("yaml");
+      return;
+    }
+    withDrive(async (d) => {
+      const format = formatFor(source.name);
+      const { text } = await api.format(show, format);
+      await d.update(source.id, text, mimeTypeFor(source.name));
+      setDirty(false);
+      flash(`Saved ${source.name} to Google Drive`);
+    });
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+        e.preventDefault();
+        save();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  // --- lists
+
+  const addList = () => {
+    edit((s) => ({ ...s, cue_lists: [...s.cue_lists, newCueList(`List ${s.cue_lists.length + 1}`)] }));
+    setListIndex(show.cue_lists.length);
+    setSelectedId(null);
+    setPanel({ kind: "list" });
+  };
+  const removeList = () => {
+    if (show.cue_lists.length <= 1 || !window.confirm(`Delete the list "${list.name || list.id}" and its cues?`)) return;
+    edit((s) => ({ ...s, cue_lists: s.cue_lists.filter((_, i) => i !== listIndex) }));
+    setListIndex(0);
+    setSelectedId(null);
+    setPanel({ kind: "cue" });
+  };
+
+  // --- inspector
+
+  const inspector = () => {
+    if (!schema) return <div className="empty">Loading…</div>;
+    if (panel.kind === "show") {
+      return (
+        <>
+          <h2>Show</h2>
+          <ObjectForm
+            fields={fieldsOf(schema, schema, ["cutey", "cue_lists"])}
+            value={show}
+            issues={errors.filter((e) => !e.cue_id && e.path[0] !== "cue_lists").map((e) => ({ ...e, field: String(e.path[0]) }))}
+            onChange={(key, value) => edit((s) => setField(s, key, value))}
+          />
+        </>
+      );
+    }
+    if (panel.kind === "list") {
+      return (
+        <>
+          <h2>Cue list</h2>
+          <ObjectForm
+            fields={fieldsOf(schema.$defs.CueList, schema, ["cues"])}
+            value={list}
+            onChange={(key, value) =>
+              edit((s) => ({
+                ...s,
+                cue_lists: s.cue_lists.map((l, i) => (i === listIndex ? setField(l, key, value) : l)),
+              }))
+            }
+          />
+          <button className="danger" onClick={removeList} disabled={show.cue_lists.length <= 1}>
+            Delete this list
+          </button>
+        </>
+      );
+    }
+    if (!selected) return <div className="empty">Select a cue to edit it.</div>;
+    const model = cueSchema(schema, selected.type);
+    if (!model) return <div className="empty">Unknown cue type “{selected.type}”.</div>;
+    const cueIssues = errors.filter((e) => e.cue_id === selected.id);
+    const cueWarnings = warnings.filter((e) => e.cue_id === selected.id);
+    const known = new Set(Object.keys(model.properties));
+    return (
+      <>
+        <h2>
+          <span className={`badge type-${selected.type}`}>{selected.type}</span> {cueLabel(selected)}
+        </h2>
+        {model.description && <p className="muted description">{model.description.split("\n")[0]}</p>}
+        <IssueList issues={[...cueIssues.filter((i) => !i.field || !known.has(i.field)), ...cueWarnings]} />
+        <ObjectForm
+          fields={fieldsOf(model, schema)}
+          value={selected}
+          issues={cueIssues}
+          cueOptions={cueOptions}
+          onChange={changeCue}
+        />
+      </>
+    );
+  };
+
+  const otherIssues = [...errors, ...warnings];
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <h1>cutey</h1>
+        <input
+          className="title"
+          value={show.title ?? ""}
+          placeholder="Show title"
+          onChange={(e) => edit((s) => setField(s, "title", e.target.value))}
+          aria-label="Show title"
+        />
+        <span className="file-status">
+          {source ? (source.kind === "drive" ? `Drive: ${source.name}` : source.name) : "not saved"}
+          {dirty && <span className="dirty" title="Unsaved changes"> ●</span>}
+        </span>
+        <nav className="file-actions">
+          <button onClick={newFile}>New</button>
+          <button onClick={openLocal}>Open file…</button>
+          <button onClick={() => downloadFile("yaml")}>Download YAML</button>
+          {google && (
+            <>
+              <button onClick={openDrive}>Open from Drive…</button>
+              <button onClick={saveDriveAs}>Save to Drive…</button>
+              {source?.kind === "drive" && (
+                <button className="primary" onClick={save} disabled={!dirty}>
+                  Save
+                </button>
+              )}
+              {signedIn ? (
+                <button
+                  onClick={() => {
+                    drive.current?.signOut();
+                    setSignedIn(false);
+                  }}
+                >
+                  Sign out
+                </button>
+              ) : (
+                <button onClick={() => withDrive((d) => d.signIn())}>Sign in with Google</button>
+              )}
+            </>
+          )}
+          <button className="primary" onClick={() => setExporting(true)}>
+            Export to QLab…
+          </button>
+        </nav>
+      </header>
+
+      {message && (
+        <div className={`message ${message.error ? "error" : ""}`} onClick={() => setMessage(null)}>
+          {message.text}
+        </div>
+      )}
+
+      <main className="workspace">
+        <section className="list-pane">
+          <div className="tabs" role="tablist">
+            {show.cue_lists.map((l, i) => (
+              <button
+                key={l.id}
+                role="tab"
+                aria-selected={i === listIndex}
+                className={i === listIndex ? "active" : ""}
+                onClick={() => {
+                  if (i === listIndex) setPanel({ kind: "list" });
+                  else {
+                    setListIndex(i);
+                    setSelectedId(null);
+                  }
+                }}
+                title="Click again for the list's settings"
+              >
+                {l.name || "(untitled list)"}
+              </button>
+            ))}
+            <button className="add-tab" onClick={addList} title="Add a cue list">
+              +
+            </button>
+            <button className={`show-settings ${panel.kind === "show" ? "active" : ""}`} onClick={() => setPanel({ kind: "show" })}>
+              Show settings
+            </button>
+          </div>
+          <div className="toolbar">
+            <span className="label">Add</span>
+            {CUE_TYPES.map((t) => (
+              <button key={t} className={`add type-${t}`} onClick={() => addCue(t)}>
+                {t}
+              </button>
+            ))}
+            <span className="spacer" />
+            <button onClick={() => selectedId && editCues((c) => moveBy(c, selectedId, -1))} disabled={!selected} title="Move up">
+              ↑
+            </button>
+            <button onClick={() => selectedId && editCues((c) => moveBy(c, selectedId, 1))} disabled={!selected} title="Move down">
+              ↓
+            </button>
+            <button onClick={() => selectedId && editCues((c) => indent(c, selectedId))} disabled={!selected} title="Into the group above">
+              →
+            </button>
+            <button onClick={() => selectedId && editCues((c) => outdent(c, selectedId))} disabled={!selected} title="Out of its group">
+              ←
+            </button>
+            <button className="danger" onClick={deleteCue} disabled={!selected} title="Delete">
+              Delete
+            </button>
+          </div>
+          <div className="list-scroll">
+            <CueListView
+              cues={cues}
+              selectedId={selectedId}
+              onSelect={(id) => {
+                setSelectedId(id);
+                setPanel({ kind: "cue" });
+              }}
+              errorIds={errorIds}
+              warningIds={warningIds}
+              labels={labels}
+            />
+          </div>
+          <footer className="problems">
+            {check === null ? (
+              <span className="muted">Checking…</span>
+            ) : otherIssues.length === 0 ? (
+              <span className="ok">✓ No problems</span>
+            ) : (
+              <details open={errors.length > 0}>
+                <summary>
+                  {errors.length} problem{errors.length === 1 ? "" : "s"}, {warnings.length} warning
+                  {warnings.length === 1 ? "" : "s"}
+                </summary>
+                <ul>
+                  {otherIssues.map((issue, i) => (
+                    <li key={i} className={i < errors.length ? "error" : "warning"}>
+                      <button className="link" onClick={() => goToIssue(issue)}>
+                        {issue.cue_id ? labels.get(issue.cue_id) ?? issue.cue_id : issue.path.join(".") || "show"}
+                        {issue.field ? ` · ${issue.field}` : ""}
+                      </button>
+                      : {issue.message}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </footer>
+        </section>
+        <aside className="inspector">{inspector()}</aside>
+      </main>
+
+      {exporting && <ExportDialog show={show} onClose={() => setExporting(false)} />}
+    </div>
+  );
+}
+
+function IssueList({ issues }: { issues: ApiIssue[] }) {
+  if (issues.length === 0) return null;
+  return (
+    <ul className="cue-issues">
+      {issues.map((issue, i) => (
+        <li key={i}>{issue.message}</li>
+      ))}
+    </ul>
+  );
+}

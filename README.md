@@ -59,6 +59,41 @@ a one-time setup:
 While the consent screen is in Testing, Google expires the sign-in after
 7 days; run `cutey drive login` again when `fetch` asks you to.
 
+## Web app
+
+A browser editor for shows: cue lists, an inspector, problem checking and
+QLab export. Shows open from and save to your Google Drive or local files.
+
+```sh
+pip install -e '.[web]'
+cd web && npm install && npm run build && cd ..   # builds into src/cutey/web/static
+cutey serve                                       # http://127.0.0.1:8000
+```
+
+For development, run `cutey serve --reload` and, in `web/`, `npm run dev`
+(http://localhost:5173, which proxies `/api` to port 8000). Tests:
+`npm test` in `web/`; `pytest` covers the API.
+
+Google Drive in the browser is optional. To turn it on, in the same Google
+Cloud project as above:
+
+1. Enable the **Google Picker API** too.
+2. Create an **OAuth client ID** of type **Web application**. Under
+   *Authorized JavaScript origins* add where the app runs, such as
+   `http://localhost:8000` and `http://localhost:5173`, and later the
+   hosted address.
+3. Create an **API key**, restricted to the Picker API and your origins.
+4. Set the environment for `cutey serve`:
+   ```sh
+   export CUTEY_GOOGLE_CLIENT_ID=....apps.googleusercontent.com
+   export CUTEY_GOOGLE_API_KEY=...
+   export CUTEY_GOOGLE_APP_ID=...   # the project number
+   ```
+
+The app asks only for `drive.file`: it can see the show files you pick or
+save with it, nothing else. Your Google token stays in the browser; the
+server never sees it, your shows or your media.
+
 ## Python
 
 ```python

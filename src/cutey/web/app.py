@@ -71,6 +71,8 @@ class CheckResult(BaseModel):
     """The show as the library reads it (ids filled in, defaults left out); None if it can't be read."""
     errors: list[ApiIssue] = []
     warnings: list[ApiIssue] = []
+    data: dict[str, Any] | None = None
+    """From /api/parse: the file's data as written, so a show with errors can still be opened and fixed."""
 
 
 class FormatResult(BaseModel):
@@ -195,7 +197,9 @@ def create_app(static_dir: Path | None = STATIC_DIR) -> FastAPI:
             return CheckResult(ok=False, errors=[ApiIssue(message=f"can't read the file: {e}")])
         if not isinstance(data, dict):
             return CheckResult(ok=False, errors=[ApiIssue(message="the file doesn't contain a show")])
-        return check(data)[1]
+        result = check(data)[1]
+        result.data = data
+        return result
 
     @app.post("/api/format")
     def format_show(request: FormatRequest) -> FormatResult:

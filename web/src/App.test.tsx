@@ -1,0 +1,84 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { App } from "./App";
+
+const schema = {
+  $defs: {
+    CueList: { properties: { id: { type: "string" }, name: { type: "string" }, cues: { type: "array" } } },
+    MemoCue: {
+      description: "A note.",
+      properties: {
+        id: { type: "string", title: "Id" },
+        type: { const: "memo" },
+        number: { type: ["string", "number"], title: "Number" },
+        name: { type: "string", title: "Name" },
+      },
+    },
+    StopCue: {
+      properties: {
+        id: { type: "string", title: "Id" },
+        type: { const: "stop" },
+        name: { type: "string", title: "Name" },
+        target: { type: "string", title: "Target" },
+      },
+      required: ["target"],
+    },
+  },
+  properties: { title: { type: "string", title: "Title" }, cue_lists: { type: "array" } },
+};
+
+let checks: unknown[] = [];
+
+beforeEach(() => {
+  checks = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      const json = (data: unknown) => new Response(JSON.stringify(data), { status: 200 });
+      if (url === "/api/schema") return json(schema);
+      if (url === "/api/config") return json({ google: null });
+      if (url === "/api/check") {
+        checks.push(body.show);
+        const stop = body.show.cue_lists[0].cues.find((c: { type: string }) => c.type === "stop");
+        const errors = stop && !stop.target
+          ? [{ message: "Field required", path: [], cue_id: stop.id, field: "target" }]
+          : [];
+        return json({ ok: errors.length === 0, show: null, errors, warnings: [] });
+      }
+      return new Response("not found", { status: 404 });
+    }),
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("App", () => {
+  it("adds and edits cues, and shows problems from the server", async () => {
+    render(<App />);
+    await screen.findByText(/No cues yet/);
+
+    fireEvent.click(screen.getByRole("button", { name: "memo" }));
+    const name = await screen.findByLabelText("Name");
+    fireEvent.change(name, { target: { value: "House open" } });
+    expect(screen.getAllByText("House open").length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "stop" }));
+    await waitFor(() => expect(screen.getByText("1 problem, 0 warnings")).toBeTruthy(), { timeout: 2000 });
+    expect(screen.getAllByText("Field required").length).toBeGreaterThan(0);
+
+    // Point the stop cue at the memo: the problem goes away.
+    const target = screen.getByLabelText(/Target/) as HTMLSelectElement;
+    const option = [...target.options].find((o) => o.text.includes("House open"))!;
+    fireEvent.change(target, { target: { value: option.value } });
+    await waitFor(() => expect(screen.getByText(/No problems/)).toBeTruthy(), { timeout: 2000 });
+
+    const last = checks[checks.length - 1] as { cue_lists: { cues: { type: string; target?: string; id: string }[] }[] };
+    const [memo, stop] = last.cue_lists[0].cues;
+    expect(stop.target).toBe(memo.id);
+    await act(async () => {});
+  });
+});

@@ -1,0 +1,191 @@
+// Pure operations on a cue tree. Paths are lists of indices: [2, 0] is the
+// first cue inside the third cue (a group).
+
+import type { Cue, CueList, Show } from "./types";
+
+export type Path = number[];
+
+export function newId(): string {
+  return crypto.randomUUID();
+}
+
+export const CUE_TYPES = [
+  "memo",
+  "audio",
+  "video",
+  "image",
+  "fade",
+  "start",
+  "stop",
+  "pause",
+  "wait",
+  "group",
+] as const;
+
+export function newCue(type: string): Cue {
+  const cue: Cue = { type, id: newId(), name: "" };
+  if (type === "group") cue.cues = [];
+  return cue;
+}
+
+export function newCueList(name = "Main"): CueList {
+  return { id: newId(), name, cues: [] };
+}
+
+export function newShow(): Show {
+  return { cutey: 1, title: "Untitled show", cue_lists: [newCueList()] };
+}
+
+/** Make loose file data editable: every list and cue gets an id, lists get a cues array. */
+export function editable(data: { [key: string]: unknown }): Show {
+  const fixCues = (cues: unknown): Cue[] =>
+    (Array.isArray(cues) ? cues : [])
+      .filter((c) => c && typeof c === "object")
+      .map((c: Cue) => ({
+        ...c,
+        id: c.id != null && c.id !== "" ? String(c.id) : newId(),
+        ...(c.type === "group" || Array.isArray(c.cues) ? { cues: fixCues(c.cues) } : {}),
+      }));
+  const lists = Array.isArray(data.cue_lists) ? data.cue_lists : [];
+  return {
+    ...data,
+    cutey: 1,
+    cue_lists: lists.map((l: CueList) => ({
+      ...l,
+      id: l.id != null && l.id !== "" ? String(l.id) : newId(),
+      cues: fixCues(l.cues),
+    })),
+  } as Show;
+}
+
+export function findPath(cues: Cue[], id: string): Path | null {
+  for (let i = 0; i < cues.length; i++) {
+    if (cues[i].id === id) return [i];
+    const children = cues[i].cues;
+    if (children) {
+      const sub = findPath(children, id);
+      if (sub) return [i, ...sub];
+    }
+  }
+  return null;
+}
+
+export function getAt(cues: Cue[], path: Path): Cue {
+  let cue = cues[path[0]];
+  for (const i of path.slice(1)) cue = cue.cues![i];
+  return cue;
+}
+
+/** Replace the list of cues at `parent` (a group's path, or [] for the top). */
+function updateChildren(cues: Cue[], parent: Path, fn: (children: Cue[]) => Cue[]): Cue[] {
+  if (parent.length === 0) return fn(cues);
+  const [i, ...rest] = parent;
+  const copy = cues.slice();
+  copy[i] = { ...copy[i], cues: updateChildren(copy[i].cues ?? [], rest, fn) };
+  return copy;
+}
+
+export function updateAt(cues: Cue[], path: Path, fn: (cue: Cue) => Cue): Cue[] {
+  const index = path[path.length - 1];
+  return updateChildren(cues, path.slice(0, -1), (children) => {
+    const copy = children.slice();
+    copy[index] = fn(copy[index]);
+    return copy;
+  });
+}
+
+export function removeAt(cues: Cue[], path: Path): Cue[] {
+  const index = path[path.length - 1];
+  return updateChildren(cues, path.slice(0, -1), (children) => children.filter((_, i) => i !== index));
+}
+
+export function insertAt(cues: Cue[], path: Path, cue: Cue): Cue[] {
+  const index = path[path.length - 1];
+  return updateChildren(cues, path.slice(0, -1), (children) => [
+    ...children.slice(0, index),
+    cue,
+    ...children.slice(index),
+  ]);
+}
+
+/** Add a cue just after the selected one, at the same level, or at the end. */
+export function insertAfter(cues: Cue[], selectedId: string | null, cue: Cue): Cue[] {
+  const path = selectedId ? findPath(cues, selectedId) : null;
+  if (!path) return [...cues, cue];
+  const next = [...path.slice(0, -1), path[path.length - 1] + 1];
+  return insertAt(cues, next, cue);
+}
+
+export function moveBy(cues: Cue[], id: string, delta: -1 | 1): Cue[] {
+  const path = findPath(cues, id);
+  if (!path) return cues;
+  const index = path[path.length - 1];
+  const parent = path.slice(0, -1);
+  return updateChildren(cues, parent, (children) => {
+    const to = index + delta;
+    if (to < 0 || to >= children.length) return children;
+    const copy = children.slice();
+    [copy[index], copy[to]] = [copy[to], copy[index]];
+    return copy;
+  });
+}
+
+/** Move a cue into the group just above it. */
+export function indent(cues: Cue[], id: string): Cue[] {
+  const path = findPath(cues, id);
+  if (!path) return cues;
+  const index = path[path.length - 1];
+  if (index === 0) return cues;
+  const prevPath = [...path.slice(0, -1), index - 1];
+  const prev = getAt(cues, prevPath);
+  if (prev.type !== "group") return cues;
+  const cue = getAt(cues, path);
+  const without = removeAt(cues, path);
+  return updateAt(without, prevPath, (group) => ({ ...group, cues: [...(group.cues ?? []), cue] }));
+}
+
+/** Move a cue out of its group, to just after the group. */
+export function outdent(cues: Cue[], id: string): Cue[] {
+  const path = findPath(cues, id);
+  if (!path || path.length < 2) return cues;
+  const cue = getAt(cues, path);
+  const groupPath = path.slice(0, -1);
+  const without = removeAt(cues, path);
+  return insertAt(without, [...groupPath.slice(0, -1), groupPath[groupPath.length - 1] + 1], cue);
+}
+
+export interface Row {
+  cue: Cue;
+  depth: number;
+  path: Path;
+}
+
+export function flatten(cues: Cue[], collapsed: ReadonlySet<string> = new Set(), depth = 0, base: Path = []): Row[] {
+  const rows: Row[] = [];
+  cues.forEach((cue, i) => {
+    const path = [...base, i];
+    rows.push({ cue, depth, path });
+    if (cue.cues && !collapsed.has(cue.id)) rows.push(...flatten(cue.cues, collapsed, depth + 1, path));
+  });
+  return rows;
+}
+
+export function* walk(cues: Cue[]): Generator<Cue> {
+  for (const cue of cues) {
+    yield cue;
+    if (cue.cues) yield* walk(cue.cues);
+  }
+}
+
+export function cueLabel(cue: Cue): string {
+  const parts = [cue.number, cue.name].filter(Boolean);
+  return parts.length ? parts.join(" · ") : `(${cue.type})`;
+}
+
+/** Set or clear a field: empty values are dropped so the show keeps its defaults. */
+export function setField<T extends { [key: string]: unknown }>(obj: T, key: string, value: unknown): T {
+  const copy: { [key: string]: unknown } = { ...obj };
+  if (value === undefined || value === "") delete copy[key];
+  else copy[key] = value;
+  return copy as T;
+}
