@@ -12,8 +12,8 @@
 --       cue output 3: sub -> device output 1, 2
 --
 -- Things this script can't do:
---   - cue 3.10: QLab's fade-in/out lengths can't be set by script; set them by hand
---   - cue 7: the fade curve can't be set by script yet; QLab will use its default
+--   - cue 3.10 "Mono tone, left only, trimmed, 1.5x, played twice": QLab's fade-in/out lengths can't be set by script; set them by hand
+--   - cue 7 "Relative fade of cue 6 mains, down 6 dB": the fade curve can't be set by script yet; QLab will use its default
 
 property mediaRoot : ""
 
@@ -34,7 +34,7 @@ tell application id "com.figure53.QLab.5" to tell front workspace
 	set L1 to last cue list
 	set q name of L1 to "cute test"
 
-	-- cue 1: Welcome
+	-- cue 1 "Welcome"
 	make type "memo"
 	set c1 to last item of (selected as list)
 	set q number of c1 to "1"
@@ -43,14 +43,14 @@ tell application id "com.figure53.QLab.5" to tell front workspace
 	set q color of c1 to "green"
 	set flagged of c1 to true
 
-	-- cue 2: Preshow (timeline group)
+	-- cue 2 "Preshow (timeline group)"
 	make type "group"
 	set c2 to last item of (selected as list)
 	set q number of c2 to "2"
 	set q name of c2 to "Preshow (timeline group)"
 	set mode of c2 to timeline
 
-	-- cue 2.1: Looping stereo tone, mains + sub
+	-- cue 2.1 "Looping stereo tone, mains + sub"
 	make type "audio"
 	set c3 to last item of (selected as list)
 	set q number of c3 to "2.1"
@@ -72,14 +72,14 @@ tell application id "com.figure53.QLab.5" to tell front workspace
 	setLevel c3 row 1 column 3 db -3
 	setLevel c3 row 2 column 3 db -3
 
-	-- memo cue 'preshow-memo': Unnumbered memo inside the group
+	-- memo cue "Unnumbered memo inside the group"
 	make type "memo"
 	set c4 to last item of (selected as list)
 	set q number of c4 to ""
 	set q name of c4 to "Unnumbered memo inside the group"
 	set armed of c4 to false
 
-	-- cue 3: Fade out preshow, then stop it
+	-- cue 3 "Fade out preshow, then stop it"
 	make type "fade"
 	set c5 to last item of (selected as list)
 	set q number of c5 to "3"
@@ -88,7 +88,7 @@ tell application id "com.figure53.QLab.5" to tell front workspace
 	set stop target when done of c5 to true
 	setLevel c5 row 0 column 0 db -120
 
-	-- cue 3.10: Mono tone, left only, trimmed, 1.5x, played twice
+	-- cue 3.10 "Mono tone, left only, trimmed, 1.5x, played twice"
 	make type "audio"
 	set c6 to last item of (selected as list)
 	set q number of c6 to "3.10"
@@ -110,21 +110,21 @@ tell application id "com.figure53.QLab.5" to tell front workspace
 	setLevel c6 row 1 column 2 db -120
 	setLevel c6 row 0 column 3 db -120
 
-	-- cue 4: Start cue 6 (a later cue)
+	-- cue 4 "Start cue 6 (a later cue)"
 	make type "start"
 	set c7 to last item of (selected as list)
 	set q number of c7 to "4"
 	set q name of c7 to "Start cue 6 (a later cue)"
 	set continue mode of c7 to auto_continue
 
-	-- cue 5: Two second wait
+	-- cue 5 "Two second wait"
 	make type "wait"
 	set c8 to last item of (selected as list)
 	set q number of c8 to "5"
 	set q name of c8 to "Two second wait"
 	set duration of c8 to 2
 
-	-- cue 6: Stereo tone with channels swapped
+	-- cue 6 "Stereo tone with channels swapped"
 	make type "audio"
 	set c9 to last item of (selected as list)
 	set q number of c9 to "6"
@@ -146,7 +146,7 @@ tell application id "com.figure53.QLab.5" to tell front workspace
 	setLevel c9 row 2 column 2 db -120
 	setLevel c9 row 0 column 3 db -120
 
-	-- cue 7: Relative fade of cue 6 mains, down 6 dB
+	-- cue 7 "Relative fade of cue 6 mains, down 6 dB"
 	make type "fade"
 	set c10 to last item of (selected as list)
 	set q number of c10 to "7"
@@ -156,13 +156,13 @@ tell application id "com.figure53.QLab.5" to tell front workspace
 	setLevel c10 row 0 column 1 db -6
 	setLevel c10 row 0 column 2 db -6
 
-	-- cue 8: Pause cue 6
+	-- cue 8 "Pause cue 6"
 	make type "pause"
 	set c11 to last item of (selected as list)
 	set q number of c11 to "8"
 	set q name of c11 to "Pause cue 6"
 
-	-- cue 9: Stop the preshow group
+	-- cue 9 "Stop the preshow group"
 	make type "stop"
 	set c12 to last item of (selected as list)
 	set q number of c12 to "9"

@@ -9,6 +9,7 @@ import { cueSchema, fieldsOf } from "./schema";
 import {
   CUE_TYPES,
   cueLabel,
+  cueLabels,
   editable,
   findPath,
   getAt,
@@ -26,6 +27,7 @@ import {
 } from "./tree";
 import { suggestNumber } from "./numbering";
 import { MediaPicker } from "./components/MediaPicker";
+import { IssueLine } from "./components/IssueLine";
 import {
   chooseMediaFolder,
   cuePath,
@@ -130,14 +132,7 @@ export function App() {
   const errorIds = useMemo(() => new Set(errors.map((e) => e.cue_id).filter(Boolean) as string[]), [errors]);
   const warningIds = useMemo(() => new Set(warnings.map((e) => e.cue_id).filter(Boolean) as string[]), [warnings]);
 
-  const labels = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const l of show.cue_lists) {
-      m.set(l.id, `List: ${l.name || l.id}`);
-      for (const c of walk(l.cues)) m.set(c.id, cueLabel(c));
-    }
-    return m;
-  }, [show]);
+  const labels = useMemo(() => cueLabels(show), [show]);
   const cueOptions: CueOption[] = useMemo(
     () => [...labels].filter(([id]) => id !== selectedId).map(([id, label]) => ({ id, label })),
     [labels, selectedId],
@@ -618,11 +613,7 @@ export function App() {
                 <ul>
                   {otherIssues.map((issue, i) => (
                     <li key={i} className={i < errors.length ? "error" : "warning"}>
-                      <button className="link" onClick={() => goToIssue(issue)}>
-                        {issue.cue_id ? labels.get(issue.cue_id) ?? issue.cue_id : issue.path.join(".") || "show"}
-                        {issue.field ? ` · ${issue.field}` : ""}
-                      </button>
-                      : {issue.message}
+                      <IssueLine issue={issue} labels={labels} onGoTo={goToIssue} />
                     </li>
                   ))}
                 </ul>
@@ -633,7 +624,17 @@ export function App() {
         <aside className="inspector">{inspector()}</aside>
       </main>
 
-      {exporting && <ExportDialog show={show} onClose={() => setExporting(false)} />}
+      {exporting && (
+        <ExportDialog
+          show={show}
+          labels={labels}
+          onGoTo={(issue) => {
+            setExporting(false);
+            goToIssue(issue);
+          }}
+          onClose={() => setExporting(false)}
+        />
+      )}
       {picking && mediaFolder && selected && (
         <MediaPicker
           folder={mediaFolder}

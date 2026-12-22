@@ -62,6 +62,19 @@ into it, or when any of its triggers fires.
   settings yet; it warns about them. Their AppleScript names still need
   confirming on a Mac.
 
+## Naming cues in messages
+
+Errors and warnings name the cue they're about by what it has, so people
+can find it: `cue 12 "Rain"`, then `cue 12`, then `audio cue "Rain"`, and
+only then its id (`CueBase.label()`, `cue_label()`). A cue in a file that
+doesn't validate has no model yet; `cute.locate` walks the data alongside
+the pydantic error path to find it, falling back to its place
+(`wait cue (4th in list 'Main')`), and to the data path for errors outside
+cues. The CLI, the API (`cue_id` plus a `cue` name on every issue) and the
+QLab exporter's warnings (`PlanWarning`) all use it. The web app names
+cues as its list shows them (`12 · Rain`, else `audio cue, #4 in Main`)
+and links each problem or export warning to its cue.
+
 ## Audio
 
 - **Levels** are dB, `-inf` for silence. Files may write `-6`, `"-6dB"` or

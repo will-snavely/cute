@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { findPath, flatten, indent, insertAfter, moveBy, outdent, removeAt, setField } from "./tree";
-import type { Cue } from "./types";
+import { cueLabels, findPath, flatten, indent, insertAfter, moveBy, outdent, removeAt, setField } from "./tree";
+import type { Cue, Show } from "./types";
 
 const memo = (id: string): Cue => ({ type: "memo", id });
 const group = (id: string, cues: Cue[]): Cue => ({ type: "group", id, cues });
@@ -46,6 +46,29 @@ describe("tree", () => {
       ["a", 0], ["g", 0], ["b", 1], ["c", 1], ["d", 0],
     ]);
     expect(flatten(cues, new Set(["g"])).map((r) => r.cue.id)).toEqual(["a", "g", "d"]);
+  });
+
+  it("labels cues by number and name, else by type and position", () => {
+    const show = {
+      cute: 1,
+      cue_lists: [
+        {
+          id: "l",
+          name: "Main",
+          cues: [
+            { type: "audio", id: "a", number: "3", name: "Rain" },
+            { type: "audio", id: "b", name: "Thunder" },
+            group("g", [{ type: "memo", id: "m" }]),
+          ],
+        },
+      ],
+    } as unknown as Show;
+    const labels = cueLabels(show);
+    expect(labels.get("a")).toBe("3 · Rain");
+    expect(labels.get("b")).toBe("Thunder");
+    expect(labels.get("g")).toBe("group cue, #3 in Main");
+    expect(labels.get("m")).toBe("memo cue, #4 in Main");
+    expect(labels.get("l")).toBe("List: Main");
   });
 
   it("drops empty fields", () => {

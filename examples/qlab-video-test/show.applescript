@@ -14,8 +14,8 @@
 --       output 'Second display or a window' shows the whole stage
 --
 -- Things this script can't do:
---   - cue 3: rotation can't be set on a QLab video cue by script yet; set it by hand
---   - cue 3: an image's duration can't be set by script yet; QLab shows it until stopped
+--   - cue 3 "Bars stretched over the stage, 50% opacity, rotated (expect a warning)": rotation can't be set on a QLab video cue by script yet; set it by hand
+--   - cue 3 "Bars stretched over the stage, 50% opacity, rotated (expect a warning)": an image's duration can't be set by script yet; QLab shows it until stopped
 
 property mediaRoot : ""
 
@@ -36,7 +36,7 @@ tell application id "com.figure53.QLab.5" to tell front workspace
 	set L1 to last cue list
 	set q name of L1 to "cute video test"
 
-	-- cue 1: Test clip, fit to stage, with sound, holds last frame
+	-- cue 1 "Test clip, fit to stage, with sound, holds last frame"
 	make type "video"
 	set c1 to last item of (selected as list)
 	set q number of c1 to "1"
@@ -57,7 +57,7 @@ tell application id "com.figure53.QLab.5" to tell front workspace
 	set fill style of c1 to fit
 	set hold at end of c1 to true
 
-	-- cue 2: Bars at native size, half scale, up-right, 80% opacity, on top
+	-- cue 2 "Bars at native size, half scale, up-right, 80% opacity, on top"
 	make type "video"
 	set c2 to last item of (selected as list)
 	set q number of c2 to "2"
@@ -76,7 +76,7 @@ tell application id "com.figure53.QLab.5" to tell front workspace
 	set scale x of c2 to 0.5
 	set scale y of c2 to 0.5
 
-	-- cue 3: Bars stretched over the stage, 50% opacity, rotated (expect a warning)
+	-- cue 3 "Bars stretched over the stage, 50% opacity, rotated (expect a warning)"
 	make type "video"
 	set c3 to last item of (selected as list)
 	set q number of c3 to "3"
@@ -92,7 +92,7 @@ tell application id "com.figure53.QLab.5" to tell front workspace
 	set fill stage of c3 to true
 	set fill style of c3 to stretch
 
-	-- cue 4: Fade cue 2 to the center, full size, opaque, tilted 15 degrees
+	-- cue 4 "Fade cue 2 to the center, full size, opaque, tilted 15 degrees"
 	make type "fade"
 	set c4 to last item of (selected as list)
 	set q number of c4 to "4"
@@ -110,7 +110,7 @@ tell application id "com.figure53.QLab.5" to tell front workspace
 	set rotation type of c4 to 3
 	set rotation of c4 to -15
 
-	-- cue 5: Clip, squashed to half height, 1 s to 4 s, looping, half speed
+	-- cue 5 "Clip, squashed to half height, 1 s to 4 s, looping, half speed"
 	make type "video"
 	set c5 to last item of (selected as list)
 	set q number of c5 to "5"
@@ -137,7 +137,7 @@ tell application id "com.figure53.QLab.5" to tell front workspace
 	set scale x of c5 to 1
 	set scale y of c5 to 0.5
 
-	-- cue 6: Fade cue 5's picture and sound out, then stop it
+	-- cue 6 "Fade cue 5's picture and sound out, then stop it"
 	make type "fade"
 	set c6 to last item of (selected as list)
 	set q number of c6 to "6"

@@ -16,6 +16,7 @@ from pydantic import BaseModel, ValidationError
 
 from cute import io
 from cute.export.qlab import to_applescript
+from cute.locate import clean_message, locate
 from cute.model import Show
 from cute.model.show import DEFER_CHECKS, Issue
 
@@ -29,6 +30,8 @@ class ApiIssue(BaseModel):
     """Where in the show data the problem is, when known."""
     cue_id: str | None = None
     field: str | None = None
+    cue: str | None = None
+    """The cue it's about, named by what it has: 'cue 12 "Rain"', 'audio cue "Rain"'."""
 
 
 class CheckResult(BaseModel):
@@ -50,59 +53,18 @@ class ExportResult(BaseModel):
     script: str
     filename: str
     setup_sheet: list[str]
-    warnings: list[str]
+    warnings: list[ApiIssue]
+    """What the export couldn't carry over; each message without the cue's name, which is in ``cue``."""
 
 
 # --- Checking ----------------------------------------------------------------
 
 
-def _locate(loc: tuple[Any, ...], data: Any) -> tuple[list[str | int], str | None, str | None]:
-    """Turn a pydantic error location into a path in the data, plus the cue and field it's in.
-
-    Pydantic locations include union tags ('audio', 'function-after[...]',
-    'url', ...) that aren't keys in the data; they're dropped by walking the
-    data alongside.
-    """
-    path: list[str | int] = []
-    cur: Any = data
-    cue_id = field = None
-    parent_key: str | int | None = None
-    for seg in loc:
-        if isinstance(seg, int) and isinstance(cur, list) and 0 <= seg < len(cur):
-            path.append(seg)
-            cur = cur[seg]
-            if parent_key == "cues" and isinstance(cur, dict):
-                cue_id, field = cur.get("id"), None
-        elif isinstance(seg, str) and isinstance(cur, dict):
-            if seg in cur:
-                path.append(seg)
-                if cue_id is not None and field is None and parent_key != "cues":
-                    field = seg
-                cur = cur[seg]
-            elif seg == cur.get("type") or seg.startswith("function-"):
-                continue  # a union tag
-            else:
-                path.append(seg)  # a missing field
-                if cue_id is not None and field is None:
-                    field = seg
-                cur = None
-        else:
-            continue  # inside a scalar: union member names
-        parent_key = seg
-    if cue_id is not None and field is None and path and path[-1] != "cues":
-        last = path[-1]
-        field = last if isinstance(last, str) else None
-    return path, cue_id if isinstance(cue_id, str) else None, field
-
-
 def _from_pydantic(error: dict[str, Any], data: Any) -> ApiIssue:
-    path, cue_id, field = _locate(tuple(error["loc"]), data)
-    message = re.sub(r"^Value error, ", "", error["msg"])
-    return ApiIssue(message=message, path=path, cue_id=cue_id, field=field)
-
-
-def _from_issue(issue: Issue) -> ApiIssue:
-    return ApiIssue(message=issue.message, cue_id=issue.cue_id, field=issue.field)
+    where = locate(error["loc"], data)
+    return ApiIssue(
+        message=clean_message(error["msg"]), path=where.path, cue_id=where.cue_id, field=where.field, cue=where.cue
+    )
 
 
 def read_show(data: Any) -> tuple[Show | None, CheckResult]:
@@ -111,8 +73,14 @@ def read_show(data: Any) -> tuple[Show | None, CheckResult]:
         show = Show.model_validate(data, context={DEFER_CHECKS: True})
     except ValidationError as e:
         return None, CheckResult(ok=False, errors=[_from_pydantic(err, data) for err in e.errors()])
-    errors = [_from_issue(i) for i in show.issues()]
-    warnings = [_from_issue(i) for i in show.warning_issues()]
+    labels = {cue.id: cue.label() for cue in show.walk()}
+
+    def api(issue: Issue) -> ApiIssue:
+        cue = labels.get(issue.cue_id) if issue.cue_id else None
+        return ApiIssue(message=issue.message, cue_id=issue.cue_id, field=issue.field, cue=cue)
+
+    errors = [api(i) for i in show.issues()]
+    warnings = [api(i) for i in show.warning_issues()]
     return show, CheckResult(ok=not errors, show=io.to_data(show), errors=errors, warnings=warnings)
 
 
@@ -166,7 +134,7 @@ def export_qlab(
         script=script,
         filename=_safe_filename(model.title, ".applescript"),
         setup_sheet=plan.setup_sheet(),
-        warnings=plan.warnings,
+        warnings=[ApiIssue(message=note.message, cue_id=note.cue_id, cue=note.cue) for note in plan.notes],
     )
 
 

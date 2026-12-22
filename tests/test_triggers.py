@@ -186,9 +186,9 @@ def test_qlab_warns_about_triggers_and_settings():
     plan = build_plan(cute.load(EXAMPLE))
     text = "\n".join(plan.warnings)
     assert "timecode settings aren't exported" in text
-    assert "cue 10: triggers (hotkey, midi, osc) aren't exported" in text
-    assert "cue 10: retrigger isn't exported" in text
-    assert "cue 2: QLab can't wait after an auto-follow" in text
+    assert 'cue 10 "Thunder (spot effect)": triggers (hotkey, midi, osc) aren\'t exported' in text
+    assert 'cue 10 "Thunder (spot effect)": retrigger isn\'t exported' in text
+    assert 'cue 2 "House to half": QLab can\'t wait after an auto-follow' in text
 
 
 def test_qlab_keeps_post_wait_with_auto_continue():

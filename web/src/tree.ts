@@ -177,9 +177,25 @@ export function* walk(cues: Cue[]): Generator<Cue> {
   }
 }
 
-export function cueLabel(cue: Cue): string {
-  const parts = [cue.number, cue.name].filter(Boolean);
-  return parts.length ? parts.join(" · ") : `(${cue.type})`;
+/**
+ * How the app names a cue: "12 · Rain", "12", "Rain"; with neither number nor
+ * name, its type and where it is ("audio cue, #4 in Main") if `where` is given.
+ */
+export function cueLabel(cue: Cue, where?: string): string {
+  const parts = [cue.number, cue.name].map((p) => (p == null ? "" : String(p).trim())).filter(Boolean);
+  if (parts.length) return parts.join(" · ");
+  return where ? `${cue.type} cue, ${where}` : `(${cue.type})`;
+}
+
+/** Every cue's label, with positions for cues that have neither number nor name; lists too. */
+export function cueLabels(show: Show): Map<string, string> {
+  const labels = new Map<string, string>();
+  for (const list of show.cue_lists) {
+    const listName = list.name || "untitled list";
+    labels.set(list.id, `List: ${listName}`);
+    flatten(list.cues).forEach((row, i) => labels.set(row.cue.id, cueLabel(row.cue, `#${i + 1} in ${listName}`)));
+  }
+  return labels;
 }
 
 /** Set or clear a field: empty values are dropped so the show keeps its defaults. */

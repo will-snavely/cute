@@ -1,25 +1,39 @@
 import { useState } from "react";
 import { api } from "../api";
 import { download } from "../files";
-import type { ExportResult, Show } from "../types";
+import type { ApiIssue, ExportResult, Show } from "../types";
+import { IssueLine } from "./IssueLine";
 
 type Where = "ask" | "show" | "media";
 
-export function ExportDialog({ show, onClose }: { show: Show; onClose: () => void }) {
+interface Props {
+  show: Show;
+  /** How the app names each cue, by id. */
+  labels: ReadonlyMap<string, string>;
+  /** Show the cue an issue is about (the dialog closes). */
+  onGoTo: (issue: ApiIssue) => void;
+  onClose: () => void;
+}
+
+export function ExportDialog({ show, labels, onGoTo, onClose }: Props) {
   const [where, setWhere] = useState<Where>("ask");
   const [path, setPath] = useState("");
   const [result, setResult] = useState<ExportResult | null>(null);
+  const [problems, setProblems] = useState<ApiIssue[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const run = async () => {
     setBusy(true);
     setError(null);
+    setProblems([]);
+    setResult(null);
     try {
       const mediaRoot = where === "ask" || !path.trim() ? null : path.trim();
-      setResult(await api.exportQLab(show, mediaRoot, where === "media" ? "media" : "show"));
+      const outcome = await api.exportQLab(show, mediaRoot, where === "media" ? "media" : "show");
+      if ("result" in outcome) setResult(outcome.result);
+      else setProblems(outcome.problems);
     } catch (e) {
-      setResult(null);
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
@@ -73,14 +87,30 @@ export function ExportDialog({ show, onClose }: { show: Show; onClose: () => voi
           )}
         </div>
         {error && <pre className="error-box">{error}</pre>}
+        {problems.length > 0 && (
+          <section className="export-problems">
+            <h3>
+              Fix {problems.length === 1 ? "this problem" : `these ${problems.length} problems`} before exporting
+            </h3>
+            <ul className="problems-list">
+              {problems.map((issue, i) => (
+                <li key={i}>
+                  <IssueLine issue={issue} labels={labels} onGoTo={onGoTo} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {result && (
           <div className="export-result">
             {result.warnings.length > 0 && (
               <section>
                 <h3>Not carried over ({result.warnings.length})</h3>
                 <ul className="warnings">
-                  {result.warnings.map((w, i) => (
-                    <li key={i}>{w}</li>
+                  {result.warnings.map((issue, i) => (
+                    <li key={i}>
+                      <IssueLine issue={issue} labels={labels} onGoTo={onGoTo} />
+                    </li>
                   ))}
                 </ul>
               </section>

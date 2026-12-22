@@ -6,33 +6,31 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 import yaml
 from pydantic import ValidationError
 
 from cute import io
+from cute.locate import describe
+from cute.model import Show
 
 
-def _format_location(loc: tuple[int | str, ...]) -> str:
-    out = ""
-    for part in loc:
-        out += f"[{part}]" if isinstance(part, int) else (f".{part}" if out else str(part))
-    return out or "(show)"
-
-
-def _report(path: str, error: Exception) -> None:
+def _report(path: str, error: Exception, data: Any = None) -> None:
     if isinstance(error, ValidationError):
         for e in error.errors():
-            print(f"{path}: {_format_location(e['loc'])}: {e['msg']}", file=sys.stderr)
+            print(f"{path}: {describe(e, data)}", file=sys.stderr)
     else:
         print(f"{path}: {error}", file=sys.stderr)
 
 
 def _load(path: str):
+    data = None
     try:
-        return io.load(path)
+        data = io.parse(Path(path).read_text(encoding="utf-8"), io.format_for(path))
+        return Show.model_validate(data)
     except (ValidationError, ValueError, OSError, yaml.YAMLError, json.JSONDecodeError) as e:
-        _report(path, e)
+        _report(path, e, data)
         return None
 
 

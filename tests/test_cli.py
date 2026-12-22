@@ -11,11 +11,27 @@ def test_validate_ok(capsys):
     assert "ok (1 cue lists, 6 cues)" in capsys.readouterr().out
 
 
-def test_validate_reports_location(tmp_path, capsys):
+def test_validate_names_the_cue(tmp_path, capsys):
     bad = tmp_path / "bad.yaml"
-    bad.write_text("cue_lists:\n  - cues:\n      - type: wait\n        duration: soon\n")
+    bad.write_text(
+        "cue_lists:\n  - name: Main\n    cues:\n"
+        "      - {type: memo, number: 1}\n"
+        "      - {type: wait, number: 2, name: Hold, duration: soon}\n"
+        "      - {type: wait, name: Breath, duration: later}\n"
+        "      - {type: wait, duration: never}\n"
+    )
     assert main(["validate", str(bad)]) == 1
-    assert "cue_lists[0].cues[0].wait.duration" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert 'cue 2 "Hold": duration: cannot read \'soon\'' in err
+    assert 'wait cue "Breath": duration:' in err
+    assert "wait cue (4th in list 'Main'): duration:" in err
+
+
+def test_validate_falls_back_to_the_path(tmp_path, capsys):
+    bad = tmp_path / "bad.yaml"
+    bad.write_text("cue_lists: []\naudio: {outputs: [{id: main, channels: lots}]}\n")
+    assert main(["validate", str(bad)]) == 1
+    assert "audio.outputs[0].channels" in capsys.readouterr().err
 
 
 def test_convert_to_json(tmp_path):

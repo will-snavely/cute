@@ -32,6 +32,8 @@ export interface ApiIssue {
   path: (string | number)[];
   cue_id: string | null;
   field: string | null;
+  /** The server's name for the cue ('cue 12 "Rain"'), if it's about one. */
+  cue?: string | null;
 }
 
 export interface CheckResult {
@@ -46,7 +48,8 @@ export interface ExportResult {
   script: string;
   filename: string;
   setup_sheet: string[];
-  warnings: string[];
+  /** What couldn't be carried over; the message leaves out the cue, which is in cue_id / cue. */
+  warnings: ApiIssue[];
 }
 
 export interface GoogleConfig {

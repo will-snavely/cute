@@ -169,16 +169,36 @@ class QLabStage:
     displays: list[Display]
 
 
+@dataclass(frozen=True)
+class PlanWarning:
+    """Something the export couldn't carry over, and the cue it's about, if any."""
+
+    message: str
+    cue_id: str | None = None
+    cue: str | None = None
+    """The cue, named for messages: 'cue 12 "Rain"'."""
+
+    def __str__(self) -> str:
+        return f"{self.cue}: {self.message}" if self.cue else self.message
+
+
 @dataclass
 class QLabPlan:
     title: str
     steps: list[Step]
     patches: list[QLabPatch]
-    warnings: list[str]
+    notes: list[PlanWarning]
     cue_count: int
     media_dir: str = "media"
     """The show's media_dir, for rebasing paths onto a media folder."""
     stages: list[QLabStage] = field(default_factory=list)
+    cue_vars: dict[str, PlanWarning] = field(default_factory=dict)
+    """Script variable -> the cue it holds (as a note with no message), for warnings about steps."""
+
+    @property
+    def warnings(self) -> list[str]:
+        """The notes as lines for people: 'cue 12 "Rain": ...'."""
+        return [str(note) for note in self.notes]
 
     def relative_to_media_dir(self) -> QLabPlan:
         """A copy whose media paths start at the show's media_dir, not the show folder.
@@ -188,7 +208,7 @@ class QLabPlan:
         """
         base = posixpath.normpath(self.media_dir)
         steps: list[Step] = []
-        warnings = list(self.warnings)
+        notes = list(self.notes)
         warned: set[str] = set()
         for step in self.steps:
             if isinstance(step, SetProperty) and isinstance(step.value, MediaFile):
@@ -196,13 +216,18 @@ class QLabPlan:
                 rel = posixpath.relpath(posixpath.normpath(path), base)
                 if rel.startswith("..") and path not in warned:
                     warned.add(path)
-                    warnings.append(
-                        f"{path} is outside media_dir {self.media_dir!r}; it will be looked "
-                        f"for at {rel} from the media folder"
+                    owner = self.cue_vars.get(step.var, PlanWarning(""))
+                    notes.append(
+                        PlanWarning(
+                            f"{path} is outside media_dir {self.media_dir!r}; it will be looked "
+                            f"for at {rel} from the media folder",
+                            owner.cue_id,
+                            owner.cue,
+                        )
                     )
                 step = dataclasses.replace(step, value=MediaFile(rel))
             steps.append(step)
-        return dataclasses.replace(self, steps=steps, warnings=warnings)
+        return dataclasses.replace(self, steps=steps, notes=notes)
 
     @property
     def uses_media(self) -> bool:
@@ -301,7 +326,7 @@ class _Builder:
         self.show = show
         self.base_dir = base_dir
         self.steps: list[Step] = []
-        self.warnings: list[str] = []
+        self.notes: list[PlanWarning] = []
         self.vars: dict[str, str] = {}
         self.patches = _patches(show.audio)
         self._cue_patch: dict[str, QLabPatch | None] = {}
@@ -310,7 +335,7 @@ class _Builder:
     # --- helpers
 
     def warn(self, cue: Cue, message: str) -> None:
-        self.warnings.append(f"{cue.label()}: {message}")
+        self.notes.append(PlanWarning(message, cue.id, cue.label()))
 
     def set(self, var: str, prop: str, value: Value) -> None:
         assert prop in PROPERTIES, prop
@@ -325,8 +350,10 @@ class _Builder:
         for output in self.show.audio.outputs:
             for channel in output.channels:
                 if self.patches and not any(p.column(output.id, channel) for p in self.patches):
-                    self.warnings.append(
-                        f"audio output {_channel_label(self.show.audio, output.id, channel)} is not routed on any device"
+                    self.notes.append(
+                        PlanWarning(
+                            f"audio output {_channel_label(self.show.audio, output.id, channel)} is not routed on any device"
+                        )
                     )
 
         for i, cue_list in enumerate(self.show.cue_lists, 1):
@@ -337,9 +364,11 @@ class _Builder:
             if cue_list.name:
                 self.set(var, "name", cue_list.name)
             if cue_list.timecode is not None:
-                self.warnings.append(
-                    f"cue list {cue_list.name or cue_list.id!r}: timecode settings aren't "
-                    "exported to QLab yet; set them by hand"
+                self.notes.append(
+                    PlanWarning(
+                        f"cue list {cue_list.name or cue_list.id!r}: timecode settings aren't "
+                        "exported to QLab yet; set them by hand"
+                    )
                 )
 
         cues = list(self.show.walk())
@@ -363,7 +392,8 @@ class _Builder:
             title=self.show.title,
             steps=self.steps,
             patches=self.patches,
-            warnings=self.warnings,
+            notes=self.notes,
+            cue_vars={self.vars[c.id]: PlanWarning("", c.id, c.label()) for c in cues},
             cue_count=len(cues),
             media_dir=self.show.media_dir,
             stages=_stages(self.show.video),
@@ -379,7 +409,7 @@ class _Builder:
 
     def cue(self, cue: Cue) -> None:
         var = self.vars[cue.id]
-        self.steps.append(Comment(cue.label() + (f": {cue.name}" if cue.name else "")))
+        self.steps.append(Comment(cue.label()))
         self.steps.append(MakeCue(var, cue.type))
         self.set(var, "number", cue.number)  # also clears QLab's automatic number
         if cue.name:

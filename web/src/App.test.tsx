@@ -56,6 +56,17 @@ beforeEach(() => {
           : [];
         return json({ ok: errors.length === 0, show: null, errors, warnings: [] });
       }
+      if (url === "/api/export/qlab") {
+        // Every cue "has a problem", so the dialog has to name each one.
+        const errors = body.show.cue_lists[0].cues.map((c: { id: string }) => ({
+          message: "something's wrong",
+          path: [],
+          cue_id: c.id,
+          field: "target",
+          cue: "server name",
+        }));
+        return new Response(JSON.stringify({ ok: false, show: null, errors, warnings: [] }), { status: 422 });
+      }
       return new Response("not found", { status: 404 });
     }),
   );
@@ -67,6 +78,30 @@ afterEach(() => {
 });
 
 describe("App", () => {
+  it("names the cues behind export problems, and goes to them", async () => {
+    localStorage.clear();
+    render(<App />);
+    await screen.findByText(/No cues yet/);
+    fireEvent.click(screen.getByRole("button", { name: "memo" }));
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Rain" } });
+    fireEvent.click(screen.getByLabelText(/Number new cues/)); // the second cue gets no number
+    fireEvent.click(screen.getByRole("button", { name: "memo" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Export to QLab…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Export" }));
+    await screen.findByText(/Fix these 2 problems/);
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.textContent).toContain("1 · Rain · target: something's wrong");
+    expect(dialog.textContent).toContain("memo cue, #2 in Main · target: something's wrong");
+
+    fireEvent.click(screen.getByRole("button", { name: "1 · Rain · target" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getAllByRole("row").find((r) => r.getAttribute("aria-selected") === "true")?.textContent).toContain(
+      "Rain",
+    );
+    await act(async () => {});
+  });
+
   it("picks a cue's file from a linked media folder", async () => {
     const handle = dir("Sounds", [file("Rain.wav"), file("notes.txt")]);
     window.showDirectoryPicker = vi.fn(async () => handle);

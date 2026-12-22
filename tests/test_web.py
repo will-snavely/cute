@@ -115,6 +115,20 @@ def test_export_qlab(client):
     assert isinstance(result["setup_sheet"], list) and isinstance(result["warnings"], list)
 
 
+def test_errors_and_warnings_name_the_cue(client):
+    show = _show(
+        {"type": "memo", "id": "m", "number": "4", "name": "Doors", "color": "#123456"},
+        {"type": "wait", "id": "w", "name": "Hold", "duration": "soon"},
+    )
+    [error] = client.post("/api/check", json={"show": show}).json()["errors"]
+    assert error["cue"] == 'wait cue "Hold"' and error["cue_id"] == "w"
+
+    show["cue_lists"][0]["cues"].pop()
+    [warning] = client.post("/api/export/qlab", json={"show": show}).json()["warnings"]
+    assert warning["cue"] == 'cue 4 "Doors"' and warning["cue_id"] == "m"
+    assert warning["message"].startswith("QLab uses named colors")
+
+
 def test_export_qlab_refuses_invalid(client):
     show = _show({"type": "stop", "id": "s", "target": "ghost"})
     response = client.post("/api/export/qlab", json={"show": show})

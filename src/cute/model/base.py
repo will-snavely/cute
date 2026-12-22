@@ -65,10 +65,32 @@ class CueBase(CuteModel):
     )
 
     def label(self) -> str:
-        """A short description for messages: 'cue 12' or 'memo cue <id>'."""
-        if self.number:
-            return f"cue {self.number}"
-        return f"{getattr(self, 'type', 'unknown')} cue {self.id!r}"
+        """How messages name this cue: 'cue 12 "Rain"', 'cue 12', 'audio cue "Rain"' or 'audio cue <id>'."""
+        return cue_label(self.number, self.name, getattr(self, "type", None), self.id)
+
+
+def cue_label(
+    number: object = None, name: object = None, type: object = None, id: object = None, where: str | None = None
+) -> str:
+    """Name a cue for a message by what it has: number and name, then type and name, then its id.
+
+    ``where`` ("3rd in list 'Main'") stands in for the id when there's
+    neither number nor name, e.g. for a cue in a file that couldn't be read.
+    """
+    number = str(number).strip() if number not in (None, "") else ""
+    name = str(name).strip() if isinstance(name, str) else ""
+    kind = f"{type} cue" if isinstance(type, str) and type else "cue"
+    if number and name:
+        return f'cue {number} "{name}"'
+    if number:
+        return f"cue {number}"
+    if name:
+        return f'{kind} "{name}"'
+    if where:
+        return f"{kind} ({where})"
+    if id not in (None, ""):
+        return f"{kind} {str(id)!r}"
+    return kind
 
 
 class TargetingCue(CueBase):

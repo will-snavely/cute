@@ -239,7 +239,21 @@ def test_media_folder_warns_for_files_outside_it():
     show = show_of(AudioCue(number="1", file="fx/boom.wav"), AudioCue(number="2", file="fx/boom.wav"))
     plan = build_plan(show).relative_to_media_dir()
     assert media_files(plan) == ["../fx/boom.wav", "../fx/boom.wav"]
-    assert plan.warnings == ["fx/boom.wav is outside media_dir 'media'; it will be looked for at ../fx/boom.wav from the media folder"]
+    assert plan.warnings == [
+        "cue 1: fx/boom.wav is outside media_dir 'media'; it will be looked for at ../fx/boom.wav from the media folder"
+    ]
+    [note] = plan.notes
+    assert note.cue_id == show.cue_lists[0].cues[0].id
+
+
+def test_warnings_name_cues_by_number_and_name():
+    show = show_of(
+        AudioCue(number="3", name="Rain", file="a.wav", color="#ff0000"),
+        AudioCue(name="Thunder", file="b.wav", color="#00ff00"),
+        AudioCue(id="c", file="c.wav", color="#0000ff"),
+    )
+    labels = [w.split(": ")[0] for w in build_plan(show).warnings if "named colors" in w]
+    assert labels == ['cue 3 "Rain"', 'audio cue "Thunder"', "audio cue 'c'"]
 
 
 def test_media_folder_script():

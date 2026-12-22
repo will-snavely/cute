@@ -162,4 +162,10 @@ table.cues { width: 100%; border-collapse: collapse; }
 .modal .actions { display: flex; gap: 0.5rem; margin: 0.75rem 0; }
 .modal pre { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0.6rem; overflow: auto; max-height: 20rem; white-space: pre-wrap; }
 .warnings { color: var(--warning); padding-left: 1.2rem; }
+.warnings li, .problems-list li { margin-bottom: 0.2rem; }
+.warnings li { color: var(--text); }
+.warnings li::marker { color: var(--warning); }
+.problems-list { padding-left: 1.2rem; }
+.problems-list li::marker { color: var(--error); }
+.export-problems h3 { color: var(--error); }
 .error-box { color: var(--error); }

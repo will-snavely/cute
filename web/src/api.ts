@@ -4,7 +4,7 @@
 // - "pyodide": the same Python code running in the browser, for the hosted
 //   static app (GitHub Pages). Chosen at build time with VITE_BACKEND=pyodide.
 
-import type { CheckResult, ExportResult, GoogleConfig, JsonSchema, Show } from "./types";
+import type { ApiIssue, CheckResult, ExportResult, GoogleConfig, JsonSchema, Show } from "./types";
 
 export type Format = "yaml" | "json";
 type RelativeTo = "show" | "media";
@@ -89,10 +89,14 @@ export const api = {
   check: (show: Show) => get().check(show),
   parse: (text: string, format: Format) => get().parse(text, format),
   format: (show: Show, format: Format) => get().format(show, format),
-  async exportQLab(show: Show, mediaRoot: string | null, relativeTo: RelativeTo): Promise<ExportResult> {
+  /** The script, or the show's problems (each tied to its cue) if it can't be exported yet. */
+  async exportQLab(
+    show: Show,
+    mediaRoot: string | null,
+    relativeTo: RelativeTo,
+  ): Promise<{ result: ExportResult } | { problems: ApiIssue[] }> {
     const result = await get().exportQLab(show, mediaRoot, relativeTo);
-    if ("script" in result) return result;
-    throw new Error(result.errors.map((e) => e.message).join("\n") || "the show has problems");
+    return "script" in result ? { result } : { problems: result.errors };
   },
 };
 
