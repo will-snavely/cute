@@ -84,7 +84,11 @@ def to_data(show: Show) -> dict[str, Any]:
 
 def dumps(show: Show, fmt: Format = "yaml") -> str:
     """Write a show as YAML or JSON text."""
-    data = to_data(show)
+    return dump_data(to_data(show), fmt)
+
+
+def dump_data(data: Any, fmt: Format = "yaml") -> str:
+    """Write plain data (e.g. a show that doesn't validate yet) as YAML or JSON text."""
     if fmt == "yaml":
         return yaml.dump(data, Dumper=_Dumper, sort_keys=False, allow_unicode=True)
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"

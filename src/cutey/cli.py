@@ -150,6 +150,24 @@ def cmd_schema(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_serve(args: argparse.Namespace) -> int:
+    try:
+        import uvicorn
+    except ImportError:
+        print("cutey serve needs the web extra: pip install 'cutey[web]'", file=sys.stderr)
+        return 1
+    from cutey.web.app import STATIC_DIR
+
+    if not STATIC_DIR.is_dir():
+        print(
+            f"note: no built frontend in {STATIC_DIR}; only the API is served "
+            "(build it with: cd web && npm install && npm run build)",
+            file=sys.stderr,
+        )
+    uvicorn.run("cutey.web.app:app", host=args.host, port=args.port, reload=args.reload)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="cutey", description="Work with cue list files.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -208,6 +226,12 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("schema", help="print the JSON Schema for show files")
     p.add_argument("-o", "--output", help="write to this file instead of standard output")
     p.set_defaults(func=cmd_schema)
+
+    p = sub.add_parser("serve", help="run the web app")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8000)
+    p.add_argument("--reload", action="store_true", help="restart when the code changes (development)")
+    p.set_defaults(func=cmd_serve)
 
     args = parser.parse_args(argv)
     return args.func(args)
