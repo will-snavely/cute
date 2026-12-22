@@ -3280,11 +3280,11 @@
     "^x-": {}
   },
   "properties": {
-    "cutey": {
+    "cute": {
       "const": 1,
       "default": 1,
       "description": "File format version.",
-      "title": "Cutey",
+      "title": "Cute",
       "type": "integer"
     },
     "title": {

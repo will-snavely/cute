@@ -1,8 +1,8 @@
-# yaml-language-server: $schema=../../schema/cutey.schema.json
+# yaml-language-server: $schema=../../schema/cute.schema.json
 #
 # A test show for the QLab exporter's video support. See README.md here.
-cutey: 1
-title: cutey QLab video test
+cute: 1
+title: cute QLab video test
 
 audio:
   outputs:
@@ -24,7 +24,7 @@ video:
 
 cue_lists:
   - id: main
-    name: cutey video test
+    name: cute video test
     cues:
       - type: video
         id: clip

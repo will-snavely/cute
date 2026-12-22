@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 
-import cutey
-from cutey import AudioCue, AudioOutput, AudioSetup, CueList, FadeCue, GroupCue, MemoCue, Show, StartCue
-from cutey.cli import main
-from cutey.export.qlab import applescript, build_plan, to_applescript
-from cutey.export.qlab.plan import CueRef, Enum, MediaFile, Move, SetLevel, SetProperty
-from cutey.media import probe_channels
+import cute
+from cute import AudioCue, AudioOutput, AudioSetup, CueList, FadeCue, GroupCue, MemoCue, Show, StartCue
+from cute.cli import main
+from cute.export.qlab import applescript, build_plan, to_applescript
+from cute.export.qlab.plan import CueRef, Enum, MediaFile, Move, SetLevel, SetProperty
+from cute.media import probe_channels
 
 TEST_SHOW = Path(__file__).parent.parent / "examples" / "qlab-test" / "show.yaml"
 SILENT = -math.inf
@@ -272,7 +272,7 @@ def test_no_media_no_media_handler():
 
 
 def test_every_step_kind_renders():
-    script, plan = to_applescript(cutey.load(TEST_SHOW), base_dir=TEST_SHOW.parent)
+    script, plan = to_applescript(cute.load(TEST_SHOW), base_dir=TEST_SHOW.parent)
     assert script.count("make type") == plan.cue_count + 1  # plus the cue list
     assert 'make type "fade"' in script
     assert "setLevel c3 row 1 column 3 db -3" in script
@@ -283,7 +283,7 @@ def test_every_step_kind_renders():
 def test_cli_export(tmp_path, capsys):
     out = tmp_path / "show.applescript"
     assert main(["export", "qlab", str(TEST_SHOW), "-o", str(out)]) == 0
-    assert out.read_text().startswith("-- cutey QLab test")
+    assert out.read_text().startswith("-- cute QLab test")
     err = capsys.readouterr().err
     assert "cue output 3: sub -> device output 1, 2" in err
     assert "warning: cue 3.10" in err

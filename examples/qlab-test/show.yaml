@@ -1,9 +1,9 @@
-# yaml-language-server: $schema=../../schema/cutey.schema.json
+# yaml-language-server: $schema=../../schema/cute.schema.json
 #
 # A test show for the QLab exporter. Every cue type and option the exporter
 # handles appears at least once. See README.md in this folder.
-cutey: 1
-title: cutey QLab test
+cute: 1
+title: cute QLab test
 
 audio:
   outputs:
@@ -21,7 +21,7 @@ audio:
 
 cue_lists:
   - id: main
-    name: cutey test
+    name: cute test
     cues:
       - type: memo
         id: welcome

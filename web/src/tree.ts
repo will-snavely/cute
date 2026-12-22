@@ -33,7 +33,7 @@ export function newCueList(name = "Main"): CueList {
 }
 
 export function newShow(): Show {
-  return { cutey: 1, title: "Untitled show", cue_lists: [newCueList()] };
+  return { cute: 1, title: "Untitled show", cue_lists: [newCueList()] };
 }
 
 /** Make loose file data editable: every list and cue gets an id, lists get a cues array. */
@@ -49,7 +49,7 @@ export function editable(data: { [key: string]: unknown }): Show {
   const lists = Array.isArray(data.cue_lists) ? data.cue_lists : [];
   return {
     ...data,
-    cutey: 1,
+    cute: 1,
     cue_lists: lists.map((l: CueList) => ({
       ...l,
       id: l.id != null && l.id !== "" ? String(l.id) : newId(),

@@ -1,11 +1,11 @@
-# yaml-language-server: $schema=../schema/cutey.schema.json
+# yaml-language-server: $schema=../schema/cute.schema.json
 #
 # Media kept in Google Drive. The ids below are placeholders: put in your
 # own, then sign in and fetch on the show computer:
 #
-#   cutey drive login
-#   cutey media fetch examples/drive.yaml
-cutey: 1
+#   cute drive login
+#   cute media fetch examples/drive.yaml
+cute: 1
 title: Drive example
 
 media_folders:

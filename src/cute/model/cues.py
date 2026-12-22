@@ -13,10 +13,10 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
-from cutey.model.audio import AudioCue, Sends
-from cutey.model.base import CueBase, TargetingCue
-from cutey.model.video import ImageCue, Point, Scale, VideoCue
-from cutey.units import Duration, Level, Percent
+from cute.model.audio import AudioCue, Sends
+from cute.model.base import CueBase, TargetingCue
+from cute.model.video import ImageCue, Point, Scale, VideoCue
+from cute.units import Duration, Level, Percent
 
 
 class MemoCue(CueBase):

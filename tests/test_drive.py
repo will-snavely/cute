@@ -8,12 +8,12 @@ from urllib.parse import parse_qs, unquote, urlsplit
 import pytest
 from pydantic import ValidationError
 
-import cutey
-from cutey import AudioCue, CueList, Show
-from cutey.cli import main
-from cutey.drive import DriveClient, DriveError, NotSignedIn
-from cutey.fetch import FetchStatus, fetch_media
-from cutey.model.media import FolderFile, GoogleDriveFile, describe_source
+import cute
+from cute import AudioCue, CueList, Show
+from cute.cli import main
+from cute.drive import DriveClient, DriveError, NotSignedIn
+from cute.fetch import FetchStatus, fetch_media
+from cute.model.media import FolderFile, GoogleDriveFile, describe_source
 
 TOKEN = "test-token"
 FOLDER = "folder000001"
@@ -110,11 +110,11 @@ cue_lists:
   - {{type: audio, number: '2', source: {{folder: show, name: sfx/rain.wav}}}}
   - {{type: audio, number: '3', source: 'https://example.com/wind.wav'}}
 """
-    show = cutey.loads(text)
+    show = cute.loads(text)
     sources = [c.source for c in show.walk()]
     assert isinstance(sources[0], GoogleDriveFile) and isinstance(sources[1], FolderFile)
     assert [show.media_path(c) for c in show.walk()] == ["media/thunder.wav", "media/sfx/rain.wav", "media/wind.wav"]
-    assert cutey.loads(cutey.dumps(show)) == show
+    assert cute.loads(cute.dumps(show)) == show
 
 
 def test_drive_file_needs_a_name():
@@ -169,7 +169,7 @@ def test_client_errors(drive, call, message):
 def test_client_expired_token(drive):
     _, client = drive
     bad = DriveClient(lambda: "wrong", api=client._api)
-    with pytest.raises(DriveError, match="cutey drive login"):
+    with pytest.raises(DriveError, match="cute drive login"):
         bad.file("file00000001")
 
 
@@ -225,14 +225,14 @@ def test_fetch_without_sign_in(tmp_path):
 
     def not_signed_in():
         calls.append(1)
-        raise NotSignedIn("not signed in to Google Drive; run: cutey drive login")
+        raise NotSignedIn("not signed in to Google Drive; run: cute drive login")
 
     show = show_of(
         AudioCue(number="1", source={"folder": "show", "name": "a.wav"}),
         AudioCue(number="2", source={"folder": "show", "name": "b.wav"}),
     )
     results = fetch_media(show, tmp_path, drive=not_signed_in)
-    assert all(r.status is FetchStatus.FAILED and "cutey drive login" in r.message for r in results)
+    assert all(r.status is FetchStatus.FAILED and "cute drive login" in r.message for r in results)
     assert len(calls) == 1  # signing in is tried once, not per file
 
 
@@ -240,24 +240,24 @@ def test_fetch_without_sign_in(tmp_path):
 
 
 def test_token_provider_without_token(tmp_path, monkeypatch):
-    from cutey.google_auth import token_provider
+    from cute.google_auth import token_provider
 
-    monkeypatch.setenv("CUTEY_CONFIG_DIR", str(tmp_path))
-    with pytest.raises(DriveError, match="cutey drive login|isn't installed"):
+    monkeypatch.setenv("CUTE_CONFIG_DIR", str(tmp_path))
+    with pytest.raises(DriveError, match="cute drive login|isn't installed"):
         token_provider()
 
 
 def test_login_without_client_file(tmp_path, monkeypatch):
-    from cutey.google_auth import login
+    from cute.google_auth import login
 
-    monkeypatch.setenv("CUTEY_CONFIG_DIR", str(tmp_path))
-    monkeypatch.delenv("CUTEY_GOOGLE_CLIENT_SECRETS", raising=False)
+    monkeypatch.setenv("CUTE_CONFIG_DIR", str(tmp_path))
+    monkeypatch.delenv("CUTE_GOOGLE_CLIENT_SECRETS", raising=False)
     with pytest.raises(DriveError, match="no Google OAuth client file|isn't installed"):
         login()
 
 
 def test_cli_logout(tmp_path, monkeypatch, capsys):
-    monkeypatch.setenv("CUTEY_CONFIG_DIR", str(tmp_path))
+    monkeypatch.setenv("CUTE_CONFIG_DIR", str(tmp_path))
     assert main(["drive", "logout"]) == 0
     assert "wasn't signed in" in capsys.readouterr().out
     (tmp_path / "google-token.json").write_text("{}")

@@ -1,7 +1,7 @@
-# yaml-language-server: $schema=../schema/cutey.schema.json
+# yaml-language-server: $schema=../schema/cute.schema.json
 #
 # Ways a cue can start, besides the operator pressing GO on it.
-cutey: 1
+cute: 1
 title: Triggers example
 
 cue_lists:

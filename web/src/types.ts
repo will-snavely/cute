@@ -21,7 +21,7 @@ export interface CueList {
 }
 
 export interface Show {
-  cutey: 1;
+  cute: 1;
   title?: string;
   cue_lists: CueList[];
   [key: string]: unknown;

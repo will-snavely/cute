@@ -28,10 +28,10 @@ from pydantic import (
     model_validator,
 )
 
-from cutey.model.audio import Name, PlaybackCue
-from cutey.model.base import CuteyModel
-from cutey.model.media import MediaCue
-from cutey.units import Duration, Percent
+from cute.model.audio import Name, PlaybackCue
+from cute.model.base import CuteModel
+from cute.model.media import MediaCue
+from cute.units import Duration, Percent
 
 LAYER_MAX = 1000
 
@@ -39,7 +39,7 @@ LAYER_MAX = 1000
 # --- Stages and displays -----------------------------------------------------
 
 
-class Stage(CuteyModel):
+class Stage(CuteModel):
     """A logical canvas cues are placed on."""
 
     dump_first: ClassVar[tuple[str, ...]] = ("id",)
@@ -50,7 +50,7 @@ class Stage(CuteyModel):
     height: PositiveInt = Field(description="Pixels.")
 
 
-class Region(CuteyModel):
+class Region(CuteModel):
     """A rectangle of a stage, in pixels from its top-left corner."""
 
     x: NonNegativeInt = 0
@@ -59,7 +59,7 @@ class Region(CuteyModel):
     height: PositiveInt
 
 
-class Display(CuteyModel):
+class Display(CuteModel):
     """A physical output, and the part of a stage it shows."""
 
     dump_first: ClassVar[tuple[str, ...]] = ("id",)
@@ -70,7 +70,7 @@ class Display(CuteyModel):
     region: Region | None = Field(None, description="The whole stage if omitted.")
 
 
-class VideoSetup(CuteyModel):
+class VideoSetup(CuteModel):
     """The show's stages, and the displays that show them."""
 
     stages: list[Stage] = Field(default_factory=list)
@@ -124,7 +124,7 @@ class Fit(StrEnum):
     """Native size: one media pixel per stage pixel."""
 
 
-class Point(CuteyModel):
+class Point(CuteModel):
     """An offset in pixels: x to the right, y down."""
 
     x: float = 0.0
@@ -137,7 +137,7 @@ def _scale_shorthand(value: Any) -> Any:
     return value
 
 
-class Scale(CuteyModel):
+class Scale(CuteModel):
     """A size multiplier; write one number for both directions, or {x, y}."""
 
     x: float = Field(1.0, gt=0)

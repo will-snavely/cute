@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from cutey.cli import main
+from cute.cli import main
 
 EXAMPLE = Path(__file__).parent.parent / "examples" / "basic.yaml"
 

@@ -14,11 +14,11 @@ from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import BeforeValidator, Field, NonNegativeInt, field_validator, model_validator
 
-from cutey.model.base_model import CuteyModel
-from cutey.units import CueId, Duration
+from cute.model.base_model import CuteModel
+from cute.units import CueId, Duration
 
 
-class TriggerBase(CuteyModel):
+class TriggerBase(CuteModel):
     dump_first: ClassVar[tuple[str, ...]] = ("type",)
 
 
@@ -70,7 +70,7 @@ class HotkeyTrigger(TriggerBase):
 # --- MIDI --------------------------------------------------------------------
 
 
-class ValueRange(CuteyModel):
+class ValueRange(CuteModel):
     """Matches values from min to max, inclusive."""
 
     min: NonNegativeInt = 0
@@ -176,7 +176,7 @@ def timecode_frames(timecode: str) -> int:
     return int(timecode.rsplit(":", 1)[1])
 
 
-class TimecodeSettings(CuteyModel):
+class TimecodeSettings(CuteModel):
     """Where a cue list reads timecode from, for its cues' timecode triggers."""
 
     source: Literal["ltc", "mtc"] = "ltc"

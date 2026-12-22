@@ -1,6 +1,6 @@
-// The inspector against the real show schema (schema/cutey.schema.json).
+// The inspector against the real show schema (schema/cute.schema.json).
 import { describe, expect, it } from "vitest";
-import schema from "../../schema/cutey.schema.json";
+import schema from "../../schema/cute.schema.json";
 import { cueSchema, fieldsOf } from "./schema";
 import { CUE_TYPES } from "./tree";
 import type { JsonSchema } from "./types";
@@ -38,7 +38,7 @@ describe("real schema", () => {
   });
 
   it("builds the show settings form", () => {
-    const keys = fieldsOf(root, root, ["cutey", "cue_lists"]).map((f) => f.key);
+    const keys = fieldsOf(root, root, ["cute", "cue_lists"]).map((f) => f.key);
     expect(keys).toEqual(expect.arrayContaining(["title", "notes", "media_dir", "audio", "video", "media_folders"]));
   });
 });

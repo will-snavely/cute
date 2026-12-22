@@ -15,13 +15,13 @@ doesn't block the audio test.
    - Send it to a second display, or a window, so you can watch.
 4. The default audio patch needs 2 cue outputs (left and right).
 5. Open `show.applescript` in Script Editor, click Run, and choose this
-   folder when asked. You should see "cutey: made 6 cues."
+   folder when asked. You should see "cute: made 6 cues."
 
 To regenerate the media (needs ffmpeg) or the script:
 
 ```sh
 python3 examples/qlab-video-test/make_media.py
-cutey export qlab examples/qlab-video-test/show.yaml -o examples/qlab-video-test/show.applescript
+cute export qlab examples/qlab-video-test/show.yaml -o examples/qlab-video-test/show.applescript
 ```
 
 ## What to check

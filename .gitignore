@@ -4,6 +4,6 @@ __pycache__/
 .pytest_cache/
 dist/
 build/
-src/cutey/web/static/
+src/cute/web/static/
 web/node_modules/
 web/dist/

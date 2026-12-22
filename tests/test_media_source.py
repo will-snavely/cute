@@ -6,13 +6,13 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 from pydantic import ValidationError
 
-import cutey
-from cutey import AudioCue, CueList, Show
-from cutey.cli import main
-from cutey.export.qlab import build_plan
-from cutey.export.qlab.plan import MediaFile, SetProperty
-from cutey.fetch import FetchStatus, fetch_media
-from cutey.media import file_name_from_url
+import cute
+from cute import AudioCue, CueList, Show
+from cute.cli import main
+from cute.export.qlab import build_plan
+from cute.export.qlab.plan import MediaFile, SetProperty
+from cute.fetch import FetchStatus, fetch_media
+from cute.media import file_name_from_url
 
 CONTENT = b"RIFF fake audio bytes"
 SHA = hashlib.sha256(CONTENT).hexdigest()
@@ -61,7 +61,7 @@ def test_explicit_file_wins():
 
 def test_path_not_written_back():
     show = show_of(AudioCue(id="a", source="https://example.com/a.wav"))
-    assert "file" not in cutey.io.to_data(show)["cue_lists"][0]["cues"][0]
+    assert "file" not in cute.io.to_data(show)["cue_lists"][0]["cues"][0]
 
 
 @pytest.mark.parametrize(

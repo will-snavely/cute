@@ -1,7 +1,7 @@
-"""cutey: describe live-show cue lists once; convert them for show-control tools."""
+"""cute: describe live-show cue lists once; convert them for show-control tools."""
 
-from cutey.io import dump, dumps, json_schema, load, loads
-from cutey.model import (
+from cute.io import dump, dumps, json_schema, load, loads
+from cute.model import (
     AudioCue,
     AudioDevice,
     AudioOutput,

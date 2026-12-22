@@ -1,7 +1,7 @@
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from cutey.units import CueNumber, Duration
+from cute.units import CueNumber, Duration
 
 duration = TypeAdapter(Duration)
 number = TypeAdapter(CueNumber)

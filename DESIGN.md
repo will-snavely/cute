@@ -1,4 +1,4 @@
-# cutey design
+# cute design
 
 ## Shape
 
@@ -17,7 +17,7 @@ and each tool or format (QLab, Eos, Show Cue Systems, CSV, ...).
 
 - **Python + pydantic.** One set of classes gives the Python API, validation
   and a JSON Schema for editors.
-- **YAML or JSON files** with a `cutey: 1` format version at the top.
+- **YAML or JSON files** with a `cute: 1` format version at the top.
 - **Ids vs numbers.** Every cue and cue list has a stable `id`; references
   between cues (`target`) always use ids. `number` is the label the operator
   sees, a string that can change freely. If no id is given, a UUID is made,
@@ -30,7 +30,7 @@ and each tool or format (QLab, Eos, Show Cue Systems, CSV, ...).
   run when a show is loaded or built. `Show.problems()` re-runs them after an
   in-place edit.
 - **Saved files leave out default values**, except `type` and `id` on cues,
-  `id` on cue lists and `cutey` on the show.
+  `id` on cue lists and `cute` on the show.
 
 ## How cues start
 
@@ -56,7 +56,7 @@ into it, or when any of its triggers fires.
 - **Checks.** Errors: cue triggers on unknown cues or on themselves;
   timecode triggers in a list without timecode settings, or with more
   frames than its fps allows. Warnings (`Show.warnings()`, shown by
-  `cutey validate`): cues that start each other in a loop through
+  `cute validate`): cues that start each other in a loop through
   continue modes and cue triggers.
 - The QLab exporter doesn't export triggers, retrigger or timecode
   settings yet; it warns about them. Their AppleScript names still need
@@ -85,7 +85,7 @@ into it, or when any of its triggers fires.
 - **Fades** are their own cue that targets an audio or group cue (QLab's
   model). Only what a fade gives changes; leave a level out to leave it alone.
   Adapters for tools that build fades into the faded cue can fold them in.
-- `cutey validate` warns about media files that are missing.
+- `cute validate` warns about media files that are missing.
 
 ## Video
 
@@ -139,7 +139,7 @@ Media cues (audio now, video later) share `file`, `source` and `sha256`:
 - Two cues may share a path only if they agree on its source (and on
   `sha256`, if both give one). Otherwise validation fails and asks for an
   explicit `file`, so adding a cue never silently moves another's media.
-- `cutey media fetch show.yaml` downloads what's missing, once per file.
+- `cute media fetch show.yaml` downloads what's missing, once per file.
   Files already present are checked against `sha256` when given and are
   never overwritten without `--force`. A download that doesn't match its
   `sha256` is discarded. Downloads without a `sha256` print their hash so
@@ -148,15 +148,15 @@ Media cues (audio now, video later) share `file`, `source` and `sha256`:
   downloads against them, flags a local file that no longer matches the
   Drive copy (changed in Drive or locally), and refuses to download a file
   whose Drive checksum differs from a pinned `sha256`.
-- **Signing in** (`cutey drive login`, `src/cutey/google_auth.py`) uses
+- **Signing in** (`cute drive login`, `src/cute/google_auth.py`) uses
   the user's own Google Cloud OAuth client ("Desktop app"), with
   read-only Drive access. The command-line tool can't share the hosted web
   app's narrow `drive.file` permission, which only covers files that app
   picked or created. For a personal account the project can stay in
   Testing, which needs no Google verification but expires sign-ins
-  weekly. `src/cutey/drive.py` talks to the Drive REST API directly; the
+  weekly. `src/cute/drive.py` talks to the Drive REST API directly; the
   Google libraries are only needed for signing in (`pip install
-  'cutey[drive]'`).
+  'cute[drive]'`).
 
 ## Web app
 
@@ -166,12 +166,12 @@ Media cues (audio now, video later) share `file`, `source` and `sha256`:
   sees media or tokens. Local files (open, download) work too, and are all
   there is when the server has no Google settings.
 - Media stays in Drive; cues refer to it by file id or by folder + name.
-  The show computer gets local copies with `cutey drive login` and
-  `cutey media fetch`.
-- **Backend** (`src/cutey/web/app.py`, `cutey serve`): a stateless FastAPI
+  The show computer gets local copies with `cute drive login` and
+  `cute media fetch`.
+- **Backend** (`src/cute/web/app.py`, `cute serve`): a stateless FastAPI
   app over the library. The browser sends the whole show with each call.
   - `GET /api/config`: Google client id, API key and app id, from
-    `CUTEY_GOOGLE_CLIENT_ID`, `CUTEY_GOOGLE_API_KEY`, `CUTEY_GOOGLE_APP_ID`.
+    `CUTE_GOOGLE_CLIENT_ID`, `CUTE_GOOGLE_API_KEY`, `CUTE_GOOGLE_APP_ID`.
   - `GET /api/schema`: the show JSON Schema, which drives the inspector.
   - `POST /api/check`: errors and warnings, each with the `cue_id` and
     `field` it's about and the `path` in the data. Show-wide checks are
@@ -184,7 +184,7 @@ Media cues (audio now, video later) share `file`, `source` and `sha256`:
   - `POST /api/format`: show to YAML/JSON text (as-is if it doesn't validate).
   - `POST /api/export/qlab`: script, file name, setup sheet, warnings; 422
     with the errors if the show has problems.
-  - Serves the built frontend from `src/cutey/web/static/`.
+  - Serves the built frontend from `src/cute/web/static/`.
 - **Frontend** (`web/`, React + TypeScript + Vite; builds into the package):
   - The editor keeps the show as loose JSON and lets the server validate
     (debounced), so a half-typed value is never lost or rewritten.
@@ -224,8 +224,8 @@ From QLab 5's AppleScript and OSC docs (December 2026):
 
 ## The QLab exporter
 
-`cutey export qlab show.yaml -o show.applescript`, code in
-`src/cutey/export/qlab/`.
+`cute export qlab show.yaml -o show.applescript`, code in
+`src/cute/export/qlab/`.
 
 - **Plan, then render.** `plan.py` turns a show into steps (make cue, set
   property, set level, move) with neutral property names. `applescript.py`

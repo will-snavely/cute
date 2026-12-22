@@ -3,11 +3,11 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-import cutey
-from cutey import CueList, CueTrigger, MemoCue, Show
-from cutey.model import GroupCue, HotkeyTrigger, MidiTrigger, TimecodeSettings, WallClockTrigger
-from cutey.model.triggers import OscTrigger, TimecodeTrigger, ValueRange
-from cutey.export.qlab import build_plan
+import cute
+from cute import CueList, CueTrigger, MemoCue, Show
+from cute.model import GroupCue, HotkeyTrigger, MidiTrigger, TimecodeSettings, WallClockTrigger
+from cute.model.triggers import OscTrigger, TimecodeTrigger, ValueRange
+from cute.export.qlab import build_plan
 
 EXAMPLE = Path(__file__).parent.parent / "examples" / "triggers.yaml"
 
@@ -17,14 +17,14 @@ def show_of(*cues, **list_kw):
 
 
 def test_example_loads_and_round_trips():
-    show = cutey.load(EXAMPLE)
+    show = cute.load(EXAMPLE)
     thunder = show.find("thunder")
     assert [t.type for t in thunder.triggers] == ["hotkey", "midi", "osc"]
     assert thunder.retrigger == "restart"
     assert show.cue_lists[0].timecode.drop_frame
     assert show.warnings() == []
-    assert cutey.loads(cutey.dumps(show)) == show
-    assert cutey.loads(cutey.dumps(show, "json"), "json") == show
+    assert cute.loads(cute.dumps(show)) == show
+    assert cute.loads(cute.dumps(show, "json"), "json") == show
 
 
 # --- hotkeys -----------------------------------------------------------------
@@ -167,7 +167,7 @@ def test_continue_chain_without_loop_is_fine():
 
 
 def test_cli_validate_prints_warnings(tmp_path, capsys):
-    from cutey.cli import main
+    from cute.cli import main
 
     path = tmp_path / "loop.yaml"
     path.write_text(
@@ -183,7 +183,7 @@ def test_cli_validate_prints_warnings(tmp_path, capsys):
 
 
 def test_qlab_warns_about_triggers_and_settings():
-    plan = build_plan(cutey.load(EXAMPLE))
+    plan = build_plan(cute.load(EXAMPLE))
     text = "\n".join(plan.warnings)
     assert "timecode settings aren't exported" in text
     assert "cue 10: triggers (hotkey, midi, osc) aren't exported" in text
@@ -192,8 +192,8 @@ def test_qlab_warns_about_triggers_and_settings():
 
 
 def test_qlab_keeps_post_wait_with_auto_continue():
-    plan = build_plan(cutey.load(EXAMPLE))
-    from cutey.export.qlab.plan import SetProperty
+    plan = build_plan(cute.load(EXAMPLE))
+    from cute.export.qlab.plan import SetProperty
 
     post_waits = {s.var: s.value for s in plan.steps if isinstance(s, SetProperty) and s.prop == "post_wait"}
     assert post_waits == {"c1": 3}

@@ -7,15 +7,15 @@ from typing import ClassVar
 
 from pydantic import Field
 
-from cutey.model.base_model import EXTENSION_PREFIX, CuteyModel, new_id
-from cutey.model.triggers import Retrigger, Trigger
-from cutey.units import CueId, CueNumber, Duration
+from cute.model.base_model import EXTENSION_PREFIX, CuteModel, new_id
+from cute.model.triggers import Retrigger, Trigger
+from cute.units import CueId, CueNumber, Duration
 
 __all__ = [
     "EXTENSION_PREFIX",
     "ContinueMode",
     "CueBase",
-    "CuteyModel",
+    "CuteModel",
     "TargetingCue",
     "new_id",
 ]
@@ -34,7 +34,7 @@ class ContinueMode(StrEnum):
     (A lighting console's hang time.)"""
 
 
-class CueBase(CuteyModel):
+class CueBase(CuteModel):
     """Fields shared by every kind of cue.
 
     A cue starts when the operator GOes on it, when the cue before it

@@ -25,9 +25,9 @@ from pydantic import (
     model_validator,
 )
 
-from cutey.model.base import CuteyModel
-from cutey.model.media import MediaCue
-from cutey.units import Duration, Level
+from cute.model.base import CuteModel
+from cute.model.media import MediaCue
+from cute.units import Duration, Level
 
 Name = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]+$")]
 """An output or channel name: letters, digits, '_' and '-' (no dots)."""
@@ -47,7 +47,7 @@ def _channels_from_count(value: Any) -> Any:
     return value
 
 
-class AudioOutput(CuteyModel):
+class AudioOutput(CuteModel):
     """A logical output, e.g. 'mains' with channels L and R.
 
     Refer to one channel as 'output.channel' ('mains.L'); a one-channel
@@ -76,7 +76,7 @@ class AudioOutput(CuteyModel):
 DeviceChannels = PositiveInt | list[PositiveInt]
 
 
-class AudioDevice(CuteyModel):
+class AudioDevice(CuteModel):
     """A physical audio device and which of its channels each output feeds.
 
     ``routes`` maps an output or output channel to device channels (from 1):
@@ -94,7 +94,7 @@ class AudioDevice(CuteyModel):
     routes: dict[str, DeviceChannels] = Field(default_factory=dict)
 
 
-class AudioSetup(CuteyModel):
+class AudioSetup(CuteModel):
     """The show's audio outputs, and the devices that carry them."""
 
     outputs: list[AudioOutput] = Field(default_factory=list)
@@ -162,7 +162,7 @@ def _send_shorthand(value: Any) -> Any:
     return value
 
 
-class Send(CuteyModel):
+class Send(CuteModel):
     """How a cue feeds one output: its level, and optionally an explicit matrix.
 
     Written as just a level (``mains: -6``) or in full:

@@ -14,12 +14,12 @@ for checking the generated AppleScript against a real copy of QLab 5.
      3 to both.
 4. Open `show.applescript` in Script Editor and click Run. When asked,
    choose this folder.
-5. You should get a dialog saying "cutey: made 12 cues."
+5. You should get a dialog saying "cute: made 12 cues."
 
 To regenerate the script after changing `show.yaml`:
 
 ```sh
-cutey export qlab examples/qlab-test/show.yaml -o examples/qlab-test/show.applescript
+cute export qlab examples/qlab-test/show.yaml -o examples/qlab-test/show.applescript
 ```
 
 ## What to check
@@ -33,7 +33,7 @@ the main thing to report.
 - [ ] It runs to the end and shows the "made 12 cues" dialog.
 
 **Structure**
-- [ ] A new cue list "cutey test" holds cues 1, 2, 3, 3.10, 4, 5, 6, 7, 8, 9 in that order.
+- [ ] A new cue list "cute test" holds cues 1, 2, 3, 3.10, 4, 5, 6, 7, 8, 9 in that order.
 - [ ] Cue 2 is a timeline group containing 2.1 and an unnumbered memo.
 - [ ] The extra empty list QLab started with is the only other cue list.
 - [ ] Targets: 3 → 2.1, 4 → 6, 7 → 6, 8 → 6, 9 → 2.

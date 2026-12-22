@@ -1,4 +1,4 @@
-# cutey
+# cute
 
 Describe a live show's cue list once, in YAML, JSON or Python, then convert it
 for show-control tools such as QLab.
@@ -17,12 +17,12 @@ python3 -m venv .venv
 ## Command line
 
 ```sh
-cutey validate examples/basic.yaml        # check one or more show files
-cutey convert show.yaml show.json         # rewrite as JSON (or YAML)
-cutey schema -o schema/cutey.schema.json  # JSON Schema for editors
-cutey media fetch show.yaml               # download media from cues' sources (URLs, Google Drive)
-cutey drive login                         # sign in to Google Drive (see below)
-cutey export qlab show.yaml -o show.applescript   # script that builds the cues in QLab 5
+cute validate examples/basic.yaml        # check one or more show files
+cute convert show.yaml show.json         # rewrite as JSON (or YAML)
+cute schema -o schema/cute.schema.json  # JSON Schema for editors
+cute media fetch show.yaml               # download media from cues' sources (URLs, Google Drive)
+cute drive login                         # sign in to Google Drive (see below)
+cute export qlab show.yaml -o show.applescript   # script that builds the cues in QLab 5
 ```
 
 Run the exported script on the Mac in Script Editor, with an empty QLab 5
@@ -33,18 +33,18 @@ or `--media-folder` alone to have the script ask for it. The patches it needs an
 it couldn't do are listed at the top of the script.
 [examples/qlab-test/](examples/qlab-test/) is a test show with a checklist.
 
-With the schema written to `schema/cutey.schema.json`, the YAML extension for
+With the schema written to `schema/cute.schema.json`, the YAML extension for
 VS Code gives completion and checking in any show file that starts with:
 
 ```yaml
-# yaml-language-server: $schema=../schema/cutey.schema.json
+# yaml-language-server: $schema=../schema/cute.schema.json
 ```
 
 ## Media in Google Drive
 
 Cues can take their media from Google Drive, by file id or by name inside
 a Drive folder (see [examples/drive.yaml](examples/drive.yaml)).
-`cutey media fetch` downloads the files onto the show computer. It needs
+`cute media fetch` downloads the files onto the show computer. It needs
 a one-time setup:
 
 1. Install the Drive extra: `pip install -e '.[drive]'`.
@@ -53,11 +53,11 @@ a one-time setup:
    screen (External, in Testing, with your own Google account added as a
    test user).
 3. Create an **OAuth client ID** of type **Desktop app** and download its
-   JSON to `~/.config/cutey/google-client.json`.
-4. `cutey drive login` opens the browser to sign in. Access is read-only.
+   JSON to `~/.config/cute/google-client.json`.
+4. `cute drive login` opens the browser to sign in. Access is read-only.
 
 While the consent screen is in Testing, Google expires the sign-in after
-7 days; run `cutey drive login` again when `fetch` asks you to.
+7 days; run `cute drive login` again when `fetch` asks you to.
 
 ## Web app
 
@@ -66,11 +66,11 @@ QLab export. Shows open from and save to your Google Drive or local files.
 
 ```sh
 pip install -e '.[web]'
-cd web && npm install && npm run build && cd ..   # builds into src/cutey/web/static
-cutey serve                                       # http://127.0.0.1:8000
+cd web && npm install && npm run build && cd ..   # builds into src/cute/web/static
+cute serve                                       # http://127.0.0.1:8000
 ```
 
-For development, run `cutey serve --reload` and, in `web/`, `npm run dev`
+For development, run `cute serve --reload` and, in `web/`, `npm run dev`
 (http://localhost:5173, which proxies `/api` to port 8000). Tests:
 `npm test` in `web/`; `pytest` covers the API.
 
@@ -83,11 +83,11 @@ Cloud project as above:
    `http://localhost:8000` and `http://localhost:5173`, and later the
    hosted address.
 3. Create an **API key**, restricted to the Picker API and your origins.
-4. Set the environment for `cutey serve`:
+4. Set the environment for `cute serve`:
    ```sh
-   export CUTEY_GOOGLE_CLIENT_ID=....apps.googleusercontent.com
-   export CUTEY_GOOGLE_API_KEY=...
-   export CUTEY_GOOGLE_APP_ID=...   # the project number
+   export CUTE_GOOGLE_CLIENT_ID=....apps.googleusercontent.com
+   export CUTE_GOOGLE_API_KEY=...
+   export CUTE_GOOGLE_APP_ID=...   # the project number
    ```
 
 The app asks only for `drive.file`: it can see the show files you pick or
@@ -97,7 +97,7 @@ server never sees it, your shows or your media.
 ## Python
 
 ```python
-from cutey import Show, CueList, GroupCue, MemoCue, StopCue, dumps
+from cute import Show, CueList, GroupCue, MemoCue, StopCue, dumps
 
 show = Show(
     title="Our show",

@@ -270,7 +270,7 @@ export function App() {
         <>
           <h2>Show</h2>
           <ObjectForm
-            fields={fieldsOf(schema, schema, ["cutey", "cue_lists"])}
+            fields={fieldsOf(schema, schema, ["cute", "cue_lists"])}
             value={show}
             issues={errors.filter((e) => !e.cue_id && e.path[0] !== "cue_lists").map((e) => ({ ...e, field: String(e.path[0]) }))}
             onChange={(key, value) => edit((s) => setField(s, key, value))}
@@ -327,7 +327,7 @@ export function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <h1>cutey</h1>
+        <h1>cute</h1>
         <input
           className="title"
           value={show.title ?? ""}

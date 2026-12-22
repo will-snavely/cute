@@ -3,12 +3,12 @@
 import pytest
 from pydantic import ValidationError
 
-from cutey.model import Show
-from cutey.model.show import DEFER_CHECKS, Issue
+from cute.model import Show
+from cute.model.show import DEFER_CHECKS, Issue
 
 
 def _show(*cues):
-    return {"cutey": 1, "cue_lists": [{"id": "main", "cues": list(cues)}]}
+    return {"cute": 1, "cue_lists": [{"id": "main", "cues": list(cues)}]}
 
 
 BROKEN = _show(

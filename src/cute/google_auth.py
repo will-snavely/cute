@@ -1,14 +1,14 @@
 """Signing in to Google, for fetching media from Drive.
 
-Needs the optional extra: ``pip install 'cutey[drive]'``.
+Needs the optional extra: ``pip install 'cute[drive]'``.
 
 Google requires an OAuth client to sign in with. Make one in your own
 Google Cloud project (an "OAuth client ID" of type "Desktop app", with the
 Drive API enabled), download its JSON, and either put it at
-``~/.config/cutey/google-client.json``, set ``CUTEY_GOOGLE_CLIENT_SECRETS``
-to its path, or pass ``--client-secrets`` to ``cutey drive login``.
+``~/.config/cute/google-client.json``, set ``CUTE_GOOGLE_CLIENT_SECRETS``
+to its path, or pass ``--client-secrets`` to ``cute drive login``.
 
-Access is read-only. The token is stored at ``~/.config/cutey/google-token.json``.
+Access is read-only. The token is stored at ``~/.config/cute/google-token.json``.
 """
 
 from __future__ import annotations
@@ -17,20 +17,20 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 
-from cutey.drive import DriveError, NotSignedIn
+from cute.drive import DriveError, NotSignedIn
 
 SCOPES = ["https://www.googleapis.com/auth/drive.readonly"]
 
 
 def config_dir() -> Path:
-    if env := os.environ.get("CUTEY_CONFIG_DIR"):
+    if env := os.environ.get("CUTE_CONFIG_DIR"):
         return Path(env)
     base = os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
-    return Path(base) / "cutey"
+    return Path(base) / "cute"
 
 
 def client_secrets_path() -> Path:
-    if env := os.environ.get("CUTEY_GOOGLE_CLIENT_SECRETS"):
+    if env := os.environ.get("CUTE_GOOGLE_CLIENT_SECRETS"):
         return Path(env)
     return config_dir() / "google-client.json"
 
@@ -46,7 +46,7 @@ def _need_libraries():
         from google_auth_oauthlib.flow import InstalledAppFlow
     except ImportError:
         raise DriveError(
-            "Google Drive support isn't installed; run: pip install 'cutey[drive]'"
+            "Google Drive support isn't installed; run: pip install 'cute[drive]'"
         ) from None
     return Request, Credentials, InstalledAppFlow
 
@@ -89,17 +89,17 @@ def token_provider() -> Callable[[], str]:
     TransportRequest, Credentials, _ = _need_libraries()
     path = token_path()
     if not path.is_file():
-        raise NotSignedIn("not signed in to Google Drive; run: cutey drive login")
+        raise NotSignedIn("not signed in to Google Drive; run: cute drive login")
     credentials = Credentials.from_authorized_user_file(str(path), SCOPES)
 
     def token() -> str:
         if not credentials.valid:
             if not credentials.refresh_token:
-                raise NotSignedIn("Google sign-in has expired; run: cutey drive login")
+                raise NotSignedIn("Google sign-in has expired; run: cute drive login")
             try:
                 credentials.refresh(TransportRequest())
             except Exception as e:  # google.auth.exceptions.RefreshError and transport errors
-                raise NotSignedIn(f"couldn't refresh Google sign-in ({e}); run: cutey drive login") from None
+                raise NotSignedIn(f"couldn't refresh Google sign-in ({e}); run: cute drive login") from None
             _save(credentials.to_json())
         return credentials.token
 

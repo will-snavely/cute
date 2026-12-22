@@ -3,8 +3,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-import cutey
-from cutey import (
+import cute
+from cute import (
     ContinueMode,
     CueList,
     GroupCue,
@@ -18,7 +18,7 @@ EXAMPLES = Path(__file__).parent.parent / "examples"
 
 
 def test_example_loads():
-    show = cutey.load(EXAMPLES / "basic.yaml")
+    show = cute.load(EXAMPLES / "basic.yaml")
     assert [c.id for c in show.walk()] == [
         "house-open",
         "preshow",
@@ -38,26 +38,26 @@ def test_example_loads():
 
 @pytest.mark.parametrize("fmt", ["yaml", "json"])
 def test_round_trip(fmt):
-    show = cutey.load(EXAMPLES / "basic.yaml")
-    again = cutey.loads(cutey.dumps(show, fmt), fmt)
+    show = cute.load(EXAMPLES / "basic.yaml")
+    again = cute.loads(cute.dumps(show, fmt), fmt)
     assert again == show
 
 
 def test_dump_leaves_out_defaults_but_keeps_type_and_id():
     show = Show(cue_lists=[CueList(id="main", cues=[MemoCue(id="a")])])
-    data = cutey.io.to_data(show)
-    assert data == {"cutey": 1, "cue_lists": [{"id": "main", "cues": [{"type": "memo", "id": "a"}]}]}
+    data = cute.io.to_data(show)
+    assert data == {"cute": 1, "cue_lists": [{"id": "main", "cues": [{"type": "memo", "id": "a"}]}]}
 
 
 @pytest.mark.parametrize(
     ("text", "fmt"),
     [
-        ("cutey: 1\ncue_lists: [{cues: [{type: memo, number: 1.10}]}]", "yaml"),
+        ("cute: 1\ncue_lists: [{cues: [{type: memo, number: 1.10}]}]", "yaml"),
         ('{"cue_lists": [{"cues": [{"type": "memo", "number": 1.10}]}]}', "json"),
     ],
 )
 def test_unquoted_cue_number_keeps_trailing_zero(text, fmt):
-    show = cutey.loads(text, fmt)
+    show = cute.loads(text, fmt)
     assert next(show.walk()).number == "1.10"
 
 
@@ -74,7 +74,7 @@ def test_built_in_code():
         ],
     )
     assert len(list(show.walk())) == 4
-    assert "continue: auto_continue" in cutey.dumps(show)
+    assert "continue: auto_continue" in cute.dumps(show)
 
 
 def test_unknown_field_rejected():
@@ -89,7 +89,7 @@ def test_extension_field_allowed():
 
 def test_unknown_cue_type_rejected():
     with pytest.raises(ValidationError):
-        cutey.loads("cue_lists: [{cues: [{type: hologram}]}]")
+        cute.loads("cue_lists: [{cues: [{type: hologram}]}]")
 
 
 def test_duplicate_ids_rejected():
@@ -124,7 +124,7 @@ def test_problems_after_in_place_change():
 
 
 def test_schema_is_generated():
-    schema = cutey.json_schema()
+    schema = cute.json_schema()
     assert schema["title"] == "Show"
     assert "MemoCue" in schema["$defs"]
     assert schema["$defs"]["MemoCue"]["patternProperties"] == {"^x-": {}}

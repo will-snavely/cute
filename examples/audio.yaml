@@ -1,5 +1,5 @@
-# yaml-language-server: $schema=../schema/cutey.schema.json
-cutey: 1
+# yaml-language-server: $schema=../schema/cute.schema.json
+cute: 1
 title: Audio example
 
 audio:

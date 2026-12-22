@@ -2,11 +2,11 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-// The built app is served by the Python package (`cutey serve`).
+// The built app is served by the Python package (`cute serve`).
 export default defineConfig({
   plugins: [react()],
   build: {
-    outDir: "../src/cutey/web/static",
+    outDir: "../src/cute/web/static",
     emptyOutDir: true,
   },
   server: {

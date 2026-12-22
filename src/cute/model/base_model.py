@@ -26,7 +26,7 @@ def _extension_schema(schema: dict[str, Any]) -> None:
     schema["patternProperties"] = {f"^{EXTENSION_PREFIX}": {}}
 
 
-class CuteyModel(BaseModel):
+class CuteModel(BaseModel):
     """Base for every model object.
 
     Unknown keys are rejected (so typos are caught), except vendor extensions
@@ -48,7 +48,7 @@ class CuteyModel(BaseModel):
     dump_first: ClassVar[tuple[str, ...]] = ()
 
     @model_validator(mode="after")
-    def check_extension_keys(self) -> CuteyModel:
+    def check_extension_keys(self) -> CuteModel:
         unknown = [k for k in self.__pydantic_extra__ or {} if not k.startswith(EXTENSION_PREFIX)]
         if unknown:
             names = ", ".join(repr(k) for k in sorted(unknown))

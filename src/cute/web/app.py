@@ -6,9 +6,9 @@ talks to Drive directly, so this server never sees media or Google tokens.
 
 Configuration (environment variables), for Google Drive in the browser:
 
-- ``CUTEY_GOOGLE_CLIENT_ID``: an OAuth client ID of type "Web application".
-- ``CUTEY_GOOGLE_API_KEY``: an API key, for Google's file picker.
-- ``CUTEY_GOOGLE_APP_ID``: the Google Cloud project number, for the picker.
+- ``CUTE_GOOGLE_CLIENT_ID``: an OAuth client ID of type "Web application".
+- ``CUTE_GOOGLE_API_KEY``: an API key, for Google's file picker.
+- ``CUTE_GOOGLE_APP_ID``: the Google Cloud project number, for the picker.
 
 Without them, the app still works with local files.
 """
@@ -26,10 +26,10 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
 
-from cutey import io
-from cutey.export.qlab import to_applescript
-from cutey.model import Show
-from cutey.model.show import DEFER_CHECKS, Issue
+from cute import io
+from cute.export.qlab import to_applescript
+from cute.model import Show
+from cute.model.show import DEFER_CHECKS, Issue
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -157,13 +157,13 @@ def check(data: Any) -> tuple[Show | None, CheckResult]:
 
 
 def _config() -> Config:
-    client_id = os.environ.get("CUTEY_GOOGLE_CLIENT_ID")
+    client_id = os.environ.get("CUTE_GOOGLE_CLIENT_ID")
     if not client_id:
         return Config()
     return Config(google={
         "client_id": client_id,
-        "api_key": os.environ.get("CUTEY_GOOGLE_API_KEY", ""),
-        "app_id": os.environ.get("CUTEY_GOOGLE_APP_ID", ""),
+        "api_key": os.environ.get("CUTE_GOOGLE_API_KEY", ""),
+        "app_id": os.environ.get("CUTE_GOOGLE_APP_ID", ""),
     })
 
 
@@ -173,7 +173,7 @@ def _safe_filename(title: str, suffix: str) -> str:
 
 
 def create_app(static_dir: Path | None = STATIC_DIR) -> FastAPI:
-    app = FastAPI(title="cutey", docs_url="/api/docs", openapi_url="/api/openapi.json")
+    app = FastAPI(title="cute", docs_url="/api/docs", openapi_url="/api/openapi.json")
 
     @app.get("/api/config")
     def config() -> Config:

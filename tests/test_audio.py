@@ -4,10 +4,10 @@ from pathlib import Path
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-import cutey
-from cutey import AudioCue, AudioOutput, AudioSetup, CueList, FadeCue, MemoCue, Show
-from cutey.model import default_matrix
-from cutey.units import Level
+import cute
+from cute import AudioCue, AudioOutput, AudioSetup, CueList, FadeCue, MemoCue, Show
+from cute.model import default_matrix
+from cute.units import Level
 
 EXAMPLE = Path(__file__).parent.parent / "examples" / "audio.yaml"
 level = TypeAdapter(Level)
@@ -50,15 +50,15 @@ def test_level_dumps_inf_as_string():
 
 
 def test_example_loads_and_round_trips():
-    show = cutey.load(EXAMPLE)
+    show = cute.load(EXAMPLE)
     assert [o.id for o in show.audio.outputs] == ["mains", "sub", "fx"]
     assert show.audio.output("fx").channels == ["1", "2", "3", "4"]
-    assert cutey.loads(cutey.dumps(show)) == show
-    assert cutey.loads(cutey.dumps(show, "json"), "json") == show
+    assert cute.loads(cute.dumps(show)) == show
+    assert cute.loads(cute.dumps(show, "json"), "json") == show
 
 
 def test_device_routes_resolve():
-    show = cutey.load(EXAMPLE)
+    show = cute.load(EXAMPLE)
     routes = show.audio.device_routes(show.audio.devices[0])
     assert routes[("mains", "L")] == [1]
     assert routes[("mains", "R")] == [2]

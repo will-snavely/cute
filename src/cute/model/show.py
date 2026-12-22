@@ -8,13 +8,13 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import Field, ValidationInfo, model_validator
 
-from cutey.model.audio import AudioSetup, PlaybackCue
-from cutey.model.base import ContinueMode, CueBase, CuteyModel, new_id
-from cutey.model.cues import Cue, FadeCue, GroupCue, iter_cues
-from cutey.model.media import DEFAULT_MEDIA_DIR, FolderFile, FolderName, GoogleDriveFolder, MediaCue
-from cutey.model.triggers import CueTrigger, TimecodeSettings, TimecodeTrigger, timecode_frames
-from cutey.model.video import VideoSetup, VisualCue
-from cutey.units import CueId
+from cute.model.audio import AudioSetup, PlaybackCue
+from cute.model.base import ContinueMode, CueBase, CuteModel, new_id
+from cute.model.cues import Cue, FadeCue, GroupCue, iter_cues
+from cute.model.media import DEFAULT_MEDIA_DIR, FolderFile, FolderName, GoogleDriveFolder, MediaCue
+from cute.model.triggers import CueTrigger, TimecodeSettings, TimecodeTrigger, timecode_frames
+from cute.model.video import VideoSetup, VisualCue
+from cute.units import CueId
 
 FORMAT_VERSION = 1
 
@@ -35,7 +35,7 @@ class Issue:
     field: str | None = None
 
 
-class CueList(CuteyModel):
+class CueList(CuteModel):
     """An ordered list of cues with its own GO button."""
 
     dump_first: ClassVar[tuple[str, ...]] = ("id",)
@@ -52,12 +52,12 @@ class CueList(CuteyModel):
         return iter_cues(self.cues)
 
 
-class Show(CuteyModel):
+class Show(CuteModel):
     """A complete show: everything needed to build a workspace in a tool."""
 
-    dump_first: ClassVar[tuple[str, ...]] = ("cutey",)
+    dump_first: ClassVar[tuple[str, ...]] = ("cute",)
 
-    cutey: Literal[1] = Field(FORMAT_VERSION, description="File format version.")
+    cute: Literal[1] = Field(FORMAT_VERSION, description="File format version.")
     title: str = ""
     notes: str = ""
     media_dir: Annotated[str, Field(min_length=1)] = Field(

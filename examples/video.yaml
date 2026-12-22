@@ -1,7 +1,7 @@
-# yaml-language-server: $schema=../schema/cutey.schema.json
+# yaml-language-server: $schema=../schema/cute.schema.json
 #
 # Video: a wide cyc made of two projectors, plus a downstage screen.
-cutey: 1
+cute: 1
 title: Video example
 
 video:

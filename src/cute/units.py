@@ -11,7 +11,7 @@ from pydantic import BeforeValidator, Field, PlainSerializer, WithJsonSchema
 # --- Numbers that remember how they were written -----------------------------
 #
 # Cue numbers like "1.10" are strings, but YAML and JSON read an unquoted 1.10
-# as the float 1.1. The loaders in cutey.io produce these subclasses instead,
+# as the float 1.1. The loaders in cute.io produce these subclasses instead,
 # so validators can recover the original text.
 
 

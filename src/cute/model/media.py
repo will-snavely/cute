@@ -7,7 +7,7 @@ A media cue's ``source`` says where to download its file from:
 - a file in one of the show's ``media_folders``, by name:
   ``source: {folder: show, name: sfx/thunder.wav}``
 
-Playback is always from a local copy (``cutey media fetch`` makes it).
+Playback is always from a local copy (``cute media fetch`` makes it).
 """
 
 from __future__ import annotations
@@ -17,10 +17,10 @@ from typing import Annotated, Any
 
 from pydantic import AfterValidator, BeforeValidator, Discriminator, Field, Tag, model_validator
 
-from cutey.media import check_media_url, file_name_from_url
-from cutey.model.base import CueBase
-from cutey.model.base_model import CuteyModel
-from cutey.units import Duration
+from cute.media import check_media_url, file_name_from_url
+from cute.model.base import CueBase
+from cute.model.base_model import CuteModel
+from cute.units import Duration
 
 DEFAULT_MEDIA_DIR = "media"
 
@@ -46,7 +46,7 @@ RelativePath = Annotated[str, Field(min_length=1), AfterValidator(_check_relativ
 # --- Sources -----------------------------------------------------------------
 
 
-class GoogleDriveFile(CuteyModel):
+class GoogleDriveFile(CuteModel):
     """A file in Google Drive, by its id."""
 
     google_drive_file: DriveId
@@ -55,14 +55,14 @@ class GoogleDriveFile(CuteyModel):
     )
 
 
-class FolderFile(CuteyModel):
+class FolderFile(CuteModel):
     """A file found by name in one of the show's media_folders."""
 
     folder: FolderName = Field(description="A key of the show's media_folders.")
     name: RelativePath = Field(description="The file's name in that folder; 'sub/name.wav' for a subfolder.")
 
 
-class GoogleDriveFolder(CuteyModel):
+class GoogleDriveFolder(CuteModel):
     """A folder in Google Drive, by its id."""
 
     google_drive_folder: DriveId

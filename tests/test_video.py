@@ -3,12 +3,12 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-import cutey
-from cutey import AudioCue, CueList, FadeCue, ImageCue, Show, VideoCue
-from cutey.export.qlab import build_plan
-from cutey.export.qlab.plan import Enum, MakeCue, SetLevel, SetProperty
-from cutey.model import Scale, VideoSetup
-from cutey.model.audio import AudioOutput, AudioSetup
+import cute
+from cute import AudioCue, CueList, FadeCue, ImageCue, Show, VideoCue
+from cute.export.qlab import build_plan
+from cute.export.qlab.plan import Enum, MakeCue, SetLevel, SetProperty
+from cute.model import Scale, VideoSetup
+from cute.model.audio import AudioOutput, AudioSetup
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
 TEST_SHOW = EXAMPLES / "qlab-video-test" / "show.yaml"
@@ -30,9 +30,9 @@ def props(plan, var):
 
 def test_examples_load_and_round_trip():
     for path in (EXAMPLES / "video.yaml", TEST_SHOW):
-        show = cutey.load(path)
-        assert cutey.loads(cutey.dumps(show)) == show
-        assert cutey.loads(cutey.dumps(show, "json"), "json") == show
+        show = cute.load(path)
+        assert cute.loads(cute.dumps(show)) == show
+        assert cute.loads(cute.dumps(show, "json"), "json") == show
 
 
 def test_display_regions():
@@ -121,7 +121,7 @@ def test_fade_fields_must_suit_target():
 def test_images_become_qlab_video_cues():
     plan = build_plan(show_of(ImageCue(file="a.png")))
     assert [s.qtype for s in plan.steps if isinstance(s, MakeCue)] == ["image"]
-    from cutey.export.qlab.applescript import render
+    from cute.export.qlab.applescript import render
 
     assert 'make type "video"' in render(plan)
 
@@ -187,7 +187,7 @@ def test_fade_picture():
 
 
 def test_setup_sheet_lists_stages():
-    plan = build_plan(cutey.load(EXAMPLES / "video.yaml"))
+    plan = build_plan(cute.load(EXAMPLES / "video.yaml"))
     sheet = "\n".join(plan.setup_sheet())
     assert "Stage 'cyc' (Cyc), 3840 x 1080:" in sheet
     assert "output 'Projector R' shows the region at 1920,0 sized 1920 x 1080" in sheet

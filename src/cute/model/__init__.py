@@ -1,4 +1,4 @@
-from cutey.model.audio import (
+from cute.model.audio import (
     AudioCue,
     AudioDevice,
     AudioOutput,
@@ -7,7 +7,7 @@ from cutey.model.audio import (
     Send,
     default_matrix,
 )
-from cutey.model.video import (
+from cute.model.video import (
     Display,
     Fit,
     ImageCue,
@@ -19,8 +19,8 @@ from cutey.model.video import (
     VideoSetup,
     VisualCue,
 )
-from cutey.model.base import ContinueMode, CueBase, CuteyModel, TargetingCue
-from cutey.model.cues import (
+from cute.model.base import ContinueMode, CueBase, CuteModel, TargetingCue
+from cute.model.cues import (
     Cue,
     FadeCue,
     FadeCurve,
@@ -34,9 +34,9 @@ from cutey.model.cues import (
     WaitCue,
     iter_cues,
 )
-from cutey.model.media import DEFAULT_MEDIA_DIR, MediaCue
-from cutey.model.show import FORMAT_VERSION, CueList, Show
-from cutey.model.triggers import (
+from cute.model.media import DEFAULT_MEDIA_DIR, MediaCue
+from cute.model.show import FORMAT_VERSION, CueList, Show
+from cute.model.triggers import (
     CueEvent,
     CueTrigger,
     HotkeyTrigger,
@@ -75,7 +75,7 @@ __all__ = [
     "Trigger",
     "ValueRange",
     "WallClockTrigger",
-    "CuteyModel",
+    "CuteModel",
     "FadeCue",
     "FadeCurve",
     "FadeMode",

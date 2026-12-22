@@ -1,7 +1,7 @@
 """A small Google Drive client: just what fetching media needs.
 
 Talks to the Drive REST API (v3) directly. Signing in lives in
-``cutey.google_auth``; this module only needs a function that returns an
+``cute.google_auth``; this module only needs a function that returns an
 access token.
 """
 
@@ -18,7 +18,7 @@ from urllib.request import Request, urlopen
 DRIVE_API = "https://www.googleapis.com/drive/v3"
 FOLDER_MIME = "application/vnd.google-apps.folder"
 GOOGLE_APPS_MIME = "application/vnd.google-apps."
-USER_AGENT = "cutey/0.1"
+USER_AGENT = "cute/0.1"
 TIMEOUT_SECONDS = 30
 _FIELDS = "id,name,mimeType,sha256Checksum,md5Checksum"
 
@@ -128,7 +128,7 @@ def _http_message(e: HTTPError, what: str) -> str:
     if e.code == 404:
         return f"{what} wasn't found, or isn't shared with the signed-in Google account"
     if e.code == 401:
-        return "Google sign-in has expired or was revoked; run: cutey drive login"
+        return "Google sign-in has expired or was revoked; run: cute drive login"
     if e.code == 403:
         return f"Google Drive refused access to {what} (HTTP 403 {e.reason})"
     return f"Google Drive error for {what}: HTTP {e.code} {e.reason}"

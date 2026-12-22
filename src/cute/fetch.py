@@ -12,11 +12,11 @@ from typing import BinaryIO
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from cutey.drive import DriveClient, DriveError
-from cutey.model import Show
-from cutey.model.media import FolderFile, GoogleDriveFile, MediaSource, describe_source
+from cute.drive import DriveClient, DriveError
+from cute.model import Show
+from cute.model.media import FolderFile, GoogleDriveFile, MediaSource, describe_source
 
-USER_AGENT = "cutey/0.1"
+USER_AGENT = "cute/0.1"
 TIMEOUT_SECONDS = 30
 _CHUNK = 1 << 16
 
@@ -63,7 +63,7 @@ def _open(request: Request) -> BinaryIO:
 
 
 def _default_drive(opener: Opener) -> DriveClient:
-    from cutey.google_auth import token_provider
+    from cute.google_auth import token_provider
 
     return DriveClient(token_provider(), opener)
 
@@ -97,7 +97,7 @@ def fetch_media(
     fetched once, however many cues use it.
 
     ``drive`` makes the Drive client; by default it signs in with the token
-    saved by ``cutey drive login``.
+    saved by ``cute drive login``.
     """
     base_dir = Path(base_dir)
     make_drive = drive or (lambda: _default_drive(opener))

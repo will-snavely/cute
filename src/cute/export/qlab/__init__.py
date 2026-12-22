@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from cutey.export.qlab import applescript
-from cutey.export.qlab.applescript import RelativeTo
-from cutey.export.qlab.plan import QLabPlan, build_plan
-from cutey.model import Show
+from cute.export.qlab import applescript
+from cute.export.qlab.applescript import RelativeTo
+from cute.export.qlab.plan import QLabPlan, build_plan
+from cute.model import Show
 
 __all__ = ["QLabPlan", "RelativeTo", "build_plan", "to_applescript"]
 

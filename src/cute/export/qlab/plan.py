@@ -24,8 +24,8 @@ import posixpath
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from cutey.media import probe_channels
-from cutey.model import (
+from cute.media import probe_channels
+from cute.model import (
     AudioDevice,
     Display,
     Fit,
@@ -47,7 +47,7 @@ from cutey.model import (
     WaitCue,
     iter_cues,
 )
-from cutey.model.cues import Cue
+from cute.model.cues import Cue
 
 SILENT = -math.inf
 

@@ -3,7 +3,7 @@
 // Sign-in uses Google Identity Services' token client with the `drive.file`
 // scope: the app only sees files the user picks with Google's file picker or
 // that the app created. The access token stays in this page's memory; the
-// cutey server never sees it.
+// cute server never sees it.
 
 import type { GoogleConfig } from "./types";
 
@@ -168,7 +168,7 @@ export class Drive {
   }
 
   async create(name: string, text: string, mimeType: string, folderId?: string): Promise<DriveFile> {
-    const boundary = `cutey-${crypto.randomUUID()}`;
+    const boundary = `cute-${crypto.randomUUID()}`;
     const metadata = { name, mimeType, ...(folderId ? { parents: [folderId] } : {}) };
     const body =
       `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +

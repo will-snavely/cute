@@ -8,8 +8,8 @@ from typing import Any, Literal
 
 import yaml
 
-from cutey.model import Show
-from cutey.units import SourceFloat, SourceInt, float_with_source, int_with_source
+from cute.model import Show
+from cute.units import SourceFloat, SourceInt, float_with_source, int_with_source
 
 Format = Literal["yaml", "json"]
 

@@ -1,4 +1,4 @@
-"""Command line interface: ``cutey validate``, ``cutey convert``, ``cutey schema``."""
+"""Command line interface: ``cute validate``, ``cute convert``, ``cute schema``."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 import yaml
 from pydantic import ValidationError
 
-from cutey import io
+from cute import io
 
 
 def _format_location(loc: tuple[int | str, ...]) -> str:
@@ -53,7 +53,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
                 if (base / media).is_file():
                     continue
                 if cue.source:
-                    print(f"{path}: warning: {cue.label()}: {media} not downloaded yet (run: cutey media fetch {path})")
+                    print(f"{path}: warning: {cue.label()}: {media} not downloaded yet (run: cute media fetch {path})")
                 else:
                     print(f"{path}: warning: {cue.label()}: file not found: {media}")
     return 1 if failed else 0
@@ -71,7 +71,7 @@ def cmd_convert(args: argparse.Namespace) -> int:
 
 
 def cmd_export(args: argparse.Namespace) -> int:
-    from cutey.export.qlab import to_applescript
+    from cute.export.qlab import to_applescript
 
     show = _load(args.input)
     if show is None:
@@ -96,7 +96,7 @@ def cmd_export(args: argparse.Namespace) -> int:
 
 
 def cmd_media_fetch(args: argparse.Namespace) -> int:
-    from cutey.fetch import FetchStatus, fetch_media
+    from cute.fetch import FetchStatus, fetch_media
 
     show = _load(args.input)
     if show is None:
@@ -120,8 +120,8 @@ def cmd_media_fetch(args: argparse.Namespace) -> int:
 
 
 def cmd_drive_login(args: argparse.Namespace) -> int:
-    from cutey.drive import DriveError
-    from cutey.google_auth import login
+    from cute.drive import DriveError
+    from cute.google_auth import login
 
     try:
         saved = login(args.client_secrets)
@@ -133,7 +133,7 @@ def cmd_drive_login(args: argparse.Namespace) -> int:
 
 
 def cmd_drive_logout(args: argparse.Namespace) -> int:
-    from cutey.google_auth import logout
+    from cute.google_auth import logout
 
     print("signed out" if logout() else "wasn't signed in")
     return 0
@@ -154,9 +154,9 @@ def cmd_serve(args: argparse.Namespace) -> int:
     try:
         import uvicorn
     except ImportError:
-        print("cutey serve needs the web extra: pip install 'cutey[web]'", file=sys.stderr)
+        print("cute serve needs the web extra: pip install 'cute[web]'", file=sys.stderr)
         return 1
-    from cutey.web.app import STATIC_DIR
+    from cute.web.app import STATIC_DIR
 
     if not STATIC_DIR.is_dir():
         print(
@@ -164,12 +164,12 @@ def cmd_serve(args: argparse.Namespace) -> int:
             "(build it with: cd web && npm install && npm run build)",
             file=sys.stderr,
         )
-    uvicorn.run("cutey.web.app:app", host=args.host, port=args.port, reload=args.reload)
+    uvicorn.run("cute.web.app:app", host=args.host, port=args.port, reload=args.reload)
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="cutey", description="Work with cue list files.")
+    parser = argparse.ArgumentParser(prog="cute", description="Work with cue list files.")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("validate", help="check show files for errors")
@@ -217,7 +217,7 @@ def main(argv: list[str] | None = None) -> int:
         "--client-secrets",
         metavar="PATH",
         help="your Google OAuth client JSON (a 'Desktop app' client); "
-        "default: ~/.config/cutey/google-client.json or $CUTEY_GOOGLE_CLIENT_SECRETS",
+        "default: ~/.config/cute/google-client.json or $CUTE_GOOGLE_CLIENT_SECRETS",
     )
     p.set_defaults(func=cmd_drive_login)
     p = drive.add_parser("logout", help="forget the saved Google sign-in")

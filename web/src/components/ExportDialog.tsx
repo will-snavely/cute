@@ -37,7 +37,7 @@ export function ExportDialog({ show, onClose }: { show: Show; onClose: () => voi
         </header>
         <p className="muted">
           Makes an AppleScript that builds the cues in an open QLab 5 workspace. Run it in Script Editor on the
-          show Mac. Fetch the media there first with <code>cutey media fetch</code>.
+          show Mac. Fetch the media there first with <code>cute media fetch</code>.
         </p>
         <fieldset>
           <legend>Where the media is on the Mac</legend>
