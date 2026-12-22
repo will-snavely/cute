@@ -130,6 +130,31 @@ export function moveBy(cues: Cue[], id: string, delta: -1 | 1): Cue[] {
   });
 }
 
+export type DropPosition = "before" | "after" | "inside";
+
+/**
+ * Move a cue next to another one ("before"/"after", at that cue's level), into
+ * a group ("inside", at its end), or to the end of the list (target null).
+ * Unchanged if the move is impossible: onto itself, or a group into its own contents.
+ */
+export function moveTo(cues: Cue[], id: string, targetId: string | null, position: DropPosition): Cue[] {
+  const from = findPath(cues, id);
+  if (!from || targetId === id) return cues;
+  const moving = getAt(cues, from);
+  if (targetId !== null && moving.cues && findPath(moving.cues, targetId)) return cues;
+  const without = removeAt(cues, from);
+  if (targetId === null) return [...without, moving];
+  const to = findPath(without, targetId);
+  if (!to) return cues;
+  if (position === "inside") {
+    const target = getAt(without, to);
+    if (target.type !== "group") return cues;
+    return updateAt(without, to, (group) => ({ ...group, cues: [...(group.cues ?? []), moving] }));
+  }
+  const index = to[to.length - 1] + (position === "after" ? 1 : 0);
+  return insertAt(without, [...to.slice(0, -1), index], moving);
+}
+
 /** Move a cue into the group just above it. */
 export function indent(cues: Cue[], id: string): Cue[] {
   const path = findPath(cues, id);

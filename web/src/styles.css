@@ -80,7 +80,8 @@ code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fo
 .toolbar .auto-number { margin-left: 0.5rem; color: var(--muted); font-size: 0.85em; display: flex; align-items: center; gap: 0.3rem; }
 .toolbar .add { font-size: 0.85em; text-transform: capitalize; }
 
-.list-scroll { flex: 1; overflow: auto; }
+.list-scroll { flex: 1; overflow: auto; display: flex; flex-direction: column; }
+.list-scroll > .cue-table { flex: 1 0 auto; }
 .empty { padding: 2rem; color: var(--muted); text-align: center; }
 
 table.cues { width: 100%; border-collapse: collapse; }
@@ -91,6 +92,18 @@ table.cues { width: 100%; border-collapse: collapse; }
 .cues tr.selected { background: #263552 !important; }
 .cues tr.disarmed { opacity: 0.5; }
 .col-status { width: 1.5rem; }
+
+/* Drag and drop */
+.cue-table { display: flex; flex-direction: column; }
+.cues tr[draggable="true"] { cursor: grab; }
+.cues tr.dragging { opacity: 0.4; }
+.cues tr.drop-before td { box-shadow: inset 0 2px 0 var(--accent); }
+.cues tr.drop-after td { box-shadow: inset 0 -2px 0 var(--accent); }
+.cues tr.drop-inside td { background: rgba(79, 140, 255, 0.18); }
+.cues tr.drop-inside td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.drop-end { flex: 1; min-height: 2.5rem; color: var(--muted); font-size: 0.85em; display: flex; align-items: flex-start; justify-content: center; padding-top: 0.6rem; }
+.drop-end.active { border-top: 1px dashed var(--line); }
+.drop-end.over { background: rgba(79, 140, 255, 0.12); border-top: 2px solid var(--accent); }
 .col-number { width: 4rem; font-variant-numeric: tabular-nums; }
 .col-type { width: 5rem; }
 .col-time { width: 5rem; text-align: right; font-variant-numeric: tabular-nums; }

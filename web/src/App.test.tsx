@@ -25,6 +25,15 @@ const schema = {
         color: { anyOf: [{ type: "string" }, { type: "null" }], title: "Color" },
       },
     },
+    GroupCue: {
+      properties: {
+        id: { type: "string", title: "Id" },
+        type: { const: "group" },
+        number: { type: ["string", "number"], title: "Number" },
+        name: { type: "string", title: "Name" },
+        cues: { type: "array" },
+      },
+    },
     StopCue: {
       properties: {
         id: { type: "string", title: "Id" },
@@ -79,6 +88,42 @@ afterEach(() => {
 });
 
 describe("App", () => {
+  it("drags a cue into a group and back out", async () => {
+    localStorage.clear();
+    render(<App />);
+    await screen.findByText(/No cues yet/);
+    fireEvent.click(screen.getByRole("button", { name: "group" }));
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Preshow" } });
+    fireEvent.click(screen.getByRole("button", { name: "memo" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Rain" } });
+
+    const row = (name: string) => screen.getAllByRole("row").find((r) => r.textContent?.includes(name))!;
+    const nameCell = (name: string) => row(name).querySelectorAll("td")[2] as HTMLElement;
+    expect(nameCell("Rain").style.paddingLeft).toBe("0.5rem"); // top level
+
+    // Drop on the group's row (its middle, in jsdom's zero-size layout): into the group.
+    fireEvent.dragStart(row("Rain"));
+    fireEvent.dragOver(row("Preshow"));
+    expect(row("Preshow").className).toContain("drop-inside");
+    fireEvent.drop(row("Preshow"));
+    expect(nameCell("Rain").style.paddingLeft).toBe("1.75rem"); // inside the group
+    expect(row("Preshow").textContent).toContain("1 cues");
+
+    // A group can't be dropped into its own contents.
+    fireEvent.dragStart(row("Preshow"));
+    fireEvent.dragOver(row("Rain"));
+    expect(row("Rain").className).not.toContain("drop-");
+    fireEvent.dragEnd(row("Preshow"));
+
+    // Drop below the list: back to the top level, at the end.
+    fireEvent.dragStart(row("Rain"));
+    fireEvent.dragOver(screen.getByTestId("drop-end"));
+    fireEvent.drop(screen.getByTestId("drop-end"));
+    expect(nameCell("Rain").style.paddingLeft).toBe("0.5rem");
+    expect(row("Preshow").textContent).toContain("0 cues");
+    await act(async () => {});
+  });
+
   it("picks a cue color from swatches", async () => {
     render(<App />);
     await screen.findByText(/No cues yet/);

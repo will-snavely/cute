@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { useState, type DragEvent } from "react";
 import { cssColor } from "../colors";
-import { flatten } from "../tree";
+import { flatten, type DropPosition, type Path } from "../tree";
 import type { Cue } from "../types";
 
 interface Props {
   cues: Cue[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Drag and drop: move a cue before/after another, into a group, or to the end (target null). */
+  onMove?: (id: string, targetId: string | null, position: DropPosition) => void;
   errorIds: ReadonlySet<string>;
   warningIds: ReadonlySet<string>;
   /** Cues whose file isn't in the linked media folder. */
@@ -38,8 +40,40 @@ const STATUS_TITLES: { [status: string]: string } = {
   missing: "File not found in your media folder",
 };
 
-export function CueListView({ cues, selectedId, onSelect, errorIds, warningIds, missingIds = new Set(), labels }: Props) {
+/** Where a drop over a row goes: its top quarter is "before", bottom quarter "after", a group's middle "inside". */
+function dropPosition(event: DragEvent<HTMLElement>, isGroup: boolean): DropPosition {
+  const rect = event.currentTarget.getBoundingClientRect();
+  const ratio = rect.height ? (event.clientY - rect.top) / rect.height : 0.5;
+  if (isGroup) return ratio < 0.25 ? "before" : ratio > 0.75 ? "after" : "inside";
+  return ratio < 0.5 ? "before" : "after";
+}
+
+export function CueListView({
+  cues,
+  selectedId,
+  onSelect,
+  onMove,
+  errorIds,
+  warningIds,
+  missingIds = new Set(),
+  labels,
+}: Props) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [dragging, setDragging] = useState<{ id: string; path: Path } | null>(null);
+  const [drop, setDrop] = useState<{ id: string | null; position: DropPosition } | null>(null);
+
+  /** A cue can't go into itself, or a group into its own contents. */
+  const canDropOn = (path: Path) =>
+    dragging !== null && !(path.length >= dragging.path.length && dragging.path.every((p, i) => path[i] === p));
+
+  const finish = () => {
+    setDragging(null);
+    setDrop(null);
+  };
+  const dropHere = (targetId: string | null, position: DropPosition) => {
+    if (dragging && onMove) onMove(dragging.id, targetId, position);
+    finish();
+  };
   const toggle = (id: string) =>
     setCollapsed((prev) => {
       const next = new Set(prev);
@@ -52,6 +86,7 @@ export function CueListView({ cues, selectedId, onSelect, errorIds, warningIds, 
     return <div className="empty">No cues yet. Add one with the buttons above.</div>;
   }
   return (
+    <div className="cue-table" onDragEnd={finish}>
     <table className="cues">
       <thead>
         <tr>
@@ -65,7 +100,7 @@ export function CueListView({ cues, selectedId, onSelect, errorIds, warningIds, 
         </tr>
       </thead>
       <tbody>
-        {rows.map(({ cue, depth }) => {
+        {rows.map(({ cue, depth, path }) => {
           const status = errorIds.has(cue.id)
             ? "error"
             : warningIds.has(cue.id)
@@ -76,9 +111,34 @@ export function CueListView({ cues, selectedId, onSelect, errorIds, warningIds, 
           return (
             <tr
               key={cue.id}
-              className={`${cue.id === selectedId ? "selected" : ""} ${cue.armed === false ? "disarmed" : ""}`}
+              className={[
+                cue.id === selectedId ? "selected" : "",
+                cue.armed === false ? "disarmed" : "",
+                dragging?.id === cue.id ? "dragging" : "",
+                drop?.id === cue.id ? `drop-${drop.position}` : "",
+              ].join(" ")}
               onClick={() => onSelect(cue.id)}
               aria-selected={cue.id === selectedId}
+              draggable={Boolean(onMove)}
+              onDragStart={(e) => {
+                e.dataTransfer?.setData("text/plain", cueLabelFor(cue, labels));
+                if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+                setDragging({ id: cue.id, path });
+                onSelect(cue.id);
+              }}
+              onDragOver={(e) => {
+                if (!canDropOn(path)) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const position = dropPosition(e, cue.type === "group");
+                if (drop?.id !== cue.id || drop.position !== position) setDrop({ id: cue.id, position });
+              }}
+              onDrop={(e) => {
+                if (!canDropOn(path)) return;
+                e.preventDefault();
+                e.stopPropagation();
+                dropHere(cue.id, dropPosition(e, cue.type === "group"));
+              }}
             >
               <td
                 className="col-status"
@@ -113,5 +173,27 @@ export function CueListView({ cues, selectedId, onSelect, errorIds, warningIds, 
         })}
       </tbody>
     </table>
+    {onMove && (
+      <div
+        className={`drop-end${dragging ? " active" : ""}${drop?.id === null ? " over" : ""}`}
+        data-testid="drop-end"
+        onDragOver={(e) => {
+          if (!dragging) return;
+          e.preventDefault();
+          if (drop?.id !== null) setDrop({ id: null, position: "after" });
+        }}
+        onDragLeave={() => drop?.id === null && setDrop(null)}
+        onDrop={(e) => {
+          if (!dragging) return;
+          e.preventDefault();
+          dropHere(null, "after");
+        }}
+      >
+        {dragging && "Drop here to move to the end of the list"}
+      </div>
+    )}
+    </div>
   );
 }
+
+const cueLabelFor = (cue: Cue, labels: ReadonlyMap<string, string>) => labels.get(cue.id) ?? cue.id;

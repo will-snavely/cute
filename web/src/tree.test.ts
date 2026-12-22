@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cueLabels, findPath, flatten, indent, insertAfter, moveBy, outdent, removeAt, setField } from "./tree";
+import { cueLabels, findPath, flatten, indent, insertAfter, moveBy, moveTo, outdent, removeAt, setField } from "./tree";
 import type { Cue, Show } from "./types";
 
 const memo = (id: string): Cue => ({ type: "memo", id });
@@ -30,6 +30,22 @@ describe("tree", () => {
     expect(ids(indented)).toEqual(["a", { g: ["b", "c", "d"] }]);
     expect(ids(outdent(indented, "b"))).toEqual(["a", { g: ["c", "d"] }, "b"]);
     expect(indent(cues, "a")).toBe(cues);
+  });
+
+  it("moves a cue by drag and drop", () => {
+    expect(ids(moveTo(cues, "a", "g", "inside"))).toEqual([{ g: ["b", "c", "a"] }, "d"]);
+    expect(ids(moveTo(cues, "d", "b", "before"))).toEqual(["a", { g: ["d", "b", "c"] }]);
+    expect(ids(moveTo(cues, "b", "d", "after"))).toEqual(["a", { g: ["c"] }, "d", "b"]);
+    expect(ids(moveTo(cues, "c", null, "after"))).toEqual(["a", { g: ["b"] }, "d", "c"]);
+    expect(ids(moveTo(cues, "a", "c", "after"))).toEqual([{ g: ["b", "c", "a"] }, "d"]);
+  });
+
+  it("refuses impossible drops", () => {
+    expect(moveTo(cues, "g", "b", "before")).toBe(cues); // a group into itself
+    expect(moveTo(cues, "a", "a", "after")).toBe(cues);
+    expect(moveTo(cues, "a", "d", "inside")).toBe(cues); // d isn't a group
+    const nested = [group("outer", [group("inner", [])])];
+    expect(moveTo(nested, "outer", "inner", "inside")).toBe(nested);
   });
 
   it("removes", () => {

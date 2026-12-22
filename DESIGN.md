@@ -244,7 +244,12 @@ Media cues (audio now, video later) share `file`, `source` and `sha256`:
     folder `<input>` each session. Only names and sizes are read; nothing
     is uploaded.
   - `tree.ts`: pure cue-tree operations (insert, move, indent into the
-    group above, outdent, flatten).
+    group above, outdent, flatten, `moveTo` for drag and drop).
+  - Drag and drop in the cue list: dropping on the top or bottom quarter of
+    a row puts the cue before or after it; the middle of a group row puts
+    it inside (at the end); below the list moves it to the end of the
+    list. A group can't be dropped into itself or its own contents.
+    Cue numbers are left as they are when cues move.
   - `schema.ts`: inspector fields from the JSON Schema: text, number,
     "flex" (number or unit string like `5s`, `-inf`), checkbox, enum
     dropdown, a cue picker for `target`, and YAML text for structured

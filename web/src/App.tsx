@@ -16,6 +16,7 @@ import {
   indent,
   insertAfter,
   moveBy,
+  moveTo,
   newCue,
   newCueList,
   newShow,
@@ -597,6 +598,7 @@ export function App() {
               warningIds={warningIds}
               missingIds={missingIds}
               labels={labels}
+              onMove={(id, targetId, position) => editCues((c) => moveTo(c, id, targetId, position))}
             />
           </div>
           <footer className="problems">
