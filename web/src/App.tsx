@@ -25,6 +25,22 @@ import {
   walk,
 } from "./tree";
 import { suggestNumber } from "./numbering";
+import { MediaPicker } from "./components/MediaPicker";
+import {
+  chooseMediaFolder,
+  cuePath,
+  DEFAULT_MEDIA_DIR,
+  displayName,
+  fileStatus,
+  forgetFolder,
+  kindsFor,
+  normalizeDir,
+  pathInFolder,
+  reconnect,
+  rememberedFolder,
+  type DirHandle,
+  type MediaFolder,
+} from "./media";
 import type { ApiIssue, CheckResult, Cue, GoogleConfig, JsonSchema, Show } from "./types";
 
 const AUTO_NUMBER_KEY = "cute.autoNumber";
@@ -45,6 +61,9 @@ export function App() {
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const [exporting, setExporting] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  const [mediaFolder, setMediaFolder] = useState<MediaFolder | null>(null);
+  const [remembered, setRemembered] = useState<DirHandle | null>(null);
+  const [picking, setPicking] = useState(false);
   const [autoNumber, setAutoNumber] = useState(() => localStorage.getItem(AUTO_NUMBER_KEY) !== "off");
   const drive = useRef<Drive | null>(null);
 
@@ -292,6 +311,83 @@ export function App() {
     setPanel({ kind: "cue" });
   };
 
+  // --- media folder on this computer
+
+  const mediaDir = typeof show.media_dir === "string" ? show.media_dir : undefined;
+  const mediaPaths = useMemo(() => new Set(mediaFolder?.files.map((f) => f.path)), [mediaFolder]);
+  const missingIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (!mediaFolder) return ids;
+    for (const cue of walk(cues)) {
+      if (typeof cue.file === "string" && fileStatus(mediaFolder, mediaPaths, mediaDir, cue.file) === "missing") {
+        ids.add(cue.id);
+      }
+    }
+    return ids;
+  }, [mediaFolder, mediaPaths, mediaDir, cues]);
+
+  useEffect(() => {
+    rememberedFolder().then((handle) => handle && setRemembered(handle));
+  }, []);
+
+  const linkFolder = async (): Promise<MediaFolder | null> => {
+    let folder: MediaFolder | null;
+    try {
+      folder = await chooseMediaFolder();
+    } catch (e) {
+      flash(`Couldn't open the folder: ${e instanceof Error ? e.message : e}`, true);
+      return null;
+    }
+    if (!folder) return null;
+    setMediaFolder(folder);
+    if (folder.handle) setRemembered(folder.handle);
+    const count = `${folder.files.length} file${folder.files.length === 1 ? "" : "s"}`;
+    if (mediaDir === undefined && folder.name !== DEFAULT_MEDIA_DIR) {
+      // The show hasn't said where its media is: assume this folder sits next to the show file.
+      edit((s) => (s.media_dir === undefined ? { ...s, media_dir: folder.name } : s));
+      flash(
+        `Linked “${folder.name}” (${count}). Cue files will be “${folder.name}/…”, relative to the show file; ` +
+          "if the folder is somewhere else, change the media folder in Show settings.",
+      );
+    } else {
+      flash(`Linked “${folder.name}” (${count}) as the show's media folder “${normalizeDir(mediaDir) || "."}”.`);
+    }
+    return folder;
+  };
+
+  const reconnectFolder = async (): Promise<MediaFolder | null> => {
+    if (!remembered) return linkFolder();
+    try {
+      const folder = await reconnect(remembered);
+      if (folder) setMediaFolder(folder);
+      else flash(`The browser didn't allow access to “${remembered.name}”.`, true);
+      return folder;
+    } catch (e) {
+      flash(`Couldn't reopen “${remembered.name}”: ${e instanceof Error ? e.message : e}`, true);
+      return null;
+    }
+  };
+
+  const forgetMediaFolder = () => {
+    setMediaFolder(null);
+    setRemembered(null);
+    forgetFolder();
+  };
+
+  const browse = async () => {
+    if (!mediaFolder && !(remembered ? await reconnectFolder() : await linkFolder())) return;
+    setPicking(true);
+  };
+
+  const pickFile = (path: string) => {
+    if (!selectedPath || !selected) return;
+    const file = cuePath(mediaDir, path);
+    editCues((c) =>
+      updateAt(c, selectedPath, (cue) => ({ ...cue, file, ...(cue.name ? {} : { name: displayName(path) }) })),
+    );
+    setPicking(false);
+  };
+
   // --- inspector
 
   const inspector = () => {
@@ -300,6 +396,14 @@ export function App() {
       return (
         <>
           <h2>Show</h2>
+          <MediaFolderSection
+            folder={mediaFolder}
+            remembered={remembered}
+            mediaDir={normalizeDir(mediaDir)}
+            onLink={linkFolder}
+            onReconnect={reconnectFolder}
+            onForget={forgetMediaFolder}
+          />
           <ObjectForm
             fields={fieldsOf(schema, schema, ["cute", "cue_lists"])}
             value={show}
@@ -348,6 +452,12 @@ export function App() {
           issues={cueIssues}
           cueOptions={cueOptions}
           onChange={changeCue}
+          media={{
+            browse,
+            status: (file) => (mediaFolder ? fileStatus(mediaFolder, mediaPaths, mediaDir, file) : null),
+            folderName: mediaFolder?.name,
+            mediaDir: normalizeDir(mediaDir),
+          }}
         />
       </>
     );
@@ -449,6 +559,21 @@ export function App() {
               new cues
             </label>
             <span className="spacer" />
+            <button
+              className="media-chip"
+              onClick={() => (mediaFolder ? setPanel({ kind: "show" }) : remembered ? reconnectFolder() : linkFolder())}
+              title={
+                mediaFolder
+                  ? `Linked to the show's media folder “${normalizeDir(mediaDir) || "."}”. Click for settings.`
+                  : "Link the folder on this computer that holds the show's media"
+              }
+            >
+              {mediaFolder
+                ? `Media: ${mediaFolder.name} (${mediaFolder.files.length})`
+                : remembered
+                  ? `Reconnect media: ${remembered.name}`
+                  : "Link media folder…"}
+            </button>
             <button onClick={() => selectedId && editCues((c) => moveBy(c, selectedId, -1))} disabled={!selected} title="Move up">
               ↑
             </button>
@@ -475,6 +600,7 @@ export function App() {
               }}
               errorIds={errorIds}
               warningIds={warningIds}
+              missingIds={missingIds}
               labels={labels}
             />
           </div>
@@ -508,7 +634,63 @@ export function App() {
       </main>
 
       {exporting && <ExportDialog show={show} onClose={() => setExporting(false)} />}
+      {picking && mediaFolder && selected && (
+        <MediaPicker
+          folder={mediaFolder}
+          kinds={kindsFor(selected.type)}
+          current={typeof selected.file === "string" ? pathInFolder(mediaDir, selected.file) : null}
+          onPick={pickFile}
+          onChangeFolder={() => linkFolder()}
+          onClose={() => setPicking(false)}
+        />
+      )}
     </div>
+  );
+}
+
+function MediaFolderSection({
+  folder,
+  remembered,
+  mediaDir,
+  onLink,
+  onReconnect,
+  onForget,
+}: {
+  folder: MediaFolder | null;
+  remembered: DirHandle | null;
+  mediaDir: string;
+  onLink: () => void;
+  onReconnect: () => void;
+  onForget: () => void;
+}) {
+  return (
+    <section className="media-folder">
+      <h3>Media folder on this computer</h3>
+      {folder ? (
+        <p>
+          <strong>{folder.name}</strong> · {folder.files.length} file{folder.files.length === 1 ? "" : "s"}
+          <br />
+          <span className="muted">
+            Linked to the show's media folder <code>{mediaDir || "."}</code>: a file you pick from it is saved as{" "}
+            <code>{mediaDir ? `${mediaDir}/` : ""}…</code>, relative to the show file.
+          </span>
+        </p>
+      ) : (
+        <p className="muted">
+          Link the folder that holds this show's media to pick cue files from it. The browser only reads the file
+          names; nothing is uploaded.
+        </p>
+      )}
+      <div className="actions">
+        {!folder && remembered && <button onClick={onReconnect}>Reconnect “{remembered.name}”</button>}
+        <button onClick={onLink}>{folder || remembered ? "Choose another folder…" : "Link media folder…"}</button>
+        {(folder || remembered) && (
+          <button className="danger" onClick={onForget}>
+            Forget
+          </button>
+        )}
+      </div>
+    </section>
   );
 }
 

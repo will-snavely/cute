@@ -101,6 +101,28 @@ table.cues { width: 100%; border-collapse: collapse; }
 .dot { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; }
 .dot.error { background: var(--error); }
 .dot.warning { background: var(--warning); }
+.dot.missing { border: 2px solid var(--warning); }
+
+.media-chip { font-size: 0.85em; }
+.media-folder { border: 1px solid var(--line); border-radius: 6px; padding: 0.5rem 0.75rem; margin-bottom: 1rem; }
+.media-folder h3 { font-size: 0.9rem; margin: 0 0 0.3rem; }
+.media-folder p { margin: 0 0 0.5rem; }
+.media-folder .actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+.file-input { display: flex; gap: 0.3rem; }
+.file-input input { flex: 1; }
+.field-note { font-size: 0.85em; }
+.field-note.ok { color: var(--ok); }
+.field-note.warning { color: var(--warning); }
+
+.media-picker .picker-controls { display: flex; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
+.media-picker .picker-controls input[type="text"] { flex: 1; }
+.media-picker .all-kinds { white-space: nowrap; color: var(--muted); }
+.file-list { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow: auto; border: 1px solid var(--line); border-radius: 4px; }
+.file-list button { display: flex; justify-content: space-between; gap: 1rem; width: 100%; text-align: left; border: none; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; padding: 0.35rem 0.6rem; }
+.file-list button:hover { background: var(--panel-2); }
+.file-list button.current { background: #263552; }
+.file-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .badge { display: inline-block; padding: 0 0.4rem; border-radius: 3px; font-size: 0.8em; background: var(--panel-2); border-left: 3px solid var(--muted); }
 .type-audio { border-left-color: #4fb0ff; }

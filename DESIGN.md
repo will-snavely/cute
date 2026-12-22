@@ -207,6 +207,17 @@ Media cues (audio now, video later) share `file`, `source` and `sha256`:
     skipped), whole numbers first, then 1, 2, 3 decimals. At the end:
     last + 1; between 1 and 2: 1.1; between 1 and 1.1: 1.01. Unique across
     the show, as QLab requires; left blank if nothing fits.
+  - **Media folder on this computer** (`media.ts`): the user links the
+    folder holding the show's media; it stands for the show's `media_dir`.
+    A file picked from it (Browse… on a cue's file field, filtered by cue
+    type) is saved as `<media_dir>/<path in folder>`, relative to the show
+    file; an empty cue name becomes the file name. Linking a folder when the
+    show has no `media_dir` sets it to the folder's name (assuming it sits
+    next to the show file). With a folder linked, cue files not in it are
+    marked. Chrome/Edge use the File System Access API and remember the
+    folder (IndexedDB; reconnecting needs a click); other browsers use a
+    folder `<input>` each session. Only names and sizes are read; nothing
+    is uploaded.
   - `tree.ts`: pure cue-tree operations (insert, move, indent into the
     group above, outdent, flatten).
   - `schema.ts`: inspector fields from the JSON Schema: text, number,

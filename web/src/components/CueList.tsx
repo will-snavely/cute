@@ -8,6 +8,8 @@ interface Props {
   onSelect: (id: string) => void;
   errorIds: ReadonlySet<string>;
   warningIds: ReadonlySet<string>;
+  /** Cues whose file isn't in the linked media folder. */
+  missingIds?: ReadonlySet<string>;
   labels: ReadonlyMap<string, string>;
 }
 
@@ -29,7 +31,13 @@ function timeOf(cue: Cue): string {
   return d === undefined || d === null ? "" : String(d);
 }
 
-export function CueListView({ cues, selectedId, onSelect, errorIds, warningIds, labels }: Props) {
+const STATUS_TITLES: { [status: string]: string } = {
+  error: "Has problems",
+  warning: "Has warnings",
+  missing: "File not found in your media folder",
+};
+
+export function CueListView({ cues, selectedId, onSelect, errorIds, warningIds, missingIds = new Set(), labels }: Props) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const toggle = (id: string) =>
     setCollapsed((prev) => {
@@ -57,7 +65,13 @@ export function CueListView({ cues, selectedId, onSelect, errorIds, warningIds, 
       </thead>
       <tbody>
         {rows.map(({ cue, depth }) => {
-          const status = errorIds.has(cue.id) ? "error" : warningIds.has(cue.id) ? "warning" : "";
+          const status = errorIds.has(cue.id)
+            ? "error"
+            : warningIds.has(cue.id)
+              ? "warning"
+              : missingIds.has(cue.id)
+                ? "missing"
+                : "";
           return (
             <tr
               key={cue.id}
@@ -65,7 +79,7 @@ export function CueListView({ cues, selectedId, onSelect, errorIds, warningIds, 
               onClick={() => onSelect(cue.id)}
               aria-selected={cue.id === selectedId}
             >
-              <td className="col-status">{status && <span className={`dot ${status}`} title={status} />}</td>
+              <td className="col-status">{status && <span className={`dot ${status}`} title={STATUS_TITLES[status]} />}</td>
               <td className="col-number">{cue.number}</td>
               <td style={{ paddingLeft: `${0.5 + depth * 1.25}rem` }}>
                 {cue.type === "group" && (

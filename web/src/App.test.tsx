@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
+import { dir, file } from "./test/fakeFs";
 
 const schema = {
   $defs: {
@@ -12,6 +13,15 @@ const schema = {
         type: { const: "memo" },
         number: { type: ["string", "number"], title: "Number" },
         name: { type: "string", title: "Name" },
+      },
+    },
+    AudioCue: {
+      properties: {
+        id: { type: "string", title: "Id" },
+        type: { const: "audio" },
+        number: { type: ["string", "number"], title: "Number" },
+        name: { type: "string", title: "Name" },
+        file: { anyOf: [{ type: "string" }, { type: "null" }], title: "File" },
       },
     },
     StopCue: {
@@ -57,6 +67,33 @@ afterEach(() => {
 });
 
 describe("App", () => {
+  it("picks a cue's file from a linked media folder", async () => {
+    const handle = dir("Sounds", [file("Rain.wav"), file("notes.txt")]);
+    window.showDirectoryPicker = vi.fn(async () => handle);
+    render(<App />);
+    await screen.findByText(/No cues yet/);
+
+    fireEvent.click(screen.getByRole("button", { name: "audio" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Browse…" }));
+
+    // Linking the folder sets the show's media folder, then lists audio files only.
+    const pick = await screen.findByRole("button", { name: /Rain\.wav/ });
+    expect(screen.queryByRole("button", { name: /notes\.txt/ })).toBeNull();
+    fireEvent.click(pick);
+
+    expect((screen.getByLabelText(/^File/) as HTMLInputElement).value).toBe("Sounds/Rain.wav");
+    expect((screen.getByLabelText(/^Name/) as HTMLInputElement).value).toBe("Rain");
+    expect(screen.getByText(/In your media folder/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Media: Sounds (2)" })).toBeTruthy();
+
+    // A path that isn't in the folder is flagged.
+    fireEvent.change(screen.getByLabelText(/^File/), { target: { value: "Sounds/Thunder.wav" } });
+    expect(screen.getByText(/Not found in your media folder/)).toBeTruthy();
+    expect(document.querySelector(".dot.missing")).toBeTruthy();
+    delete window.showDirectoryPicker;
+    await act(async () => {});
+  });
+
   it("numbers new cues from their neighbors", async () => {
     localStorage.clear();
     render(<App />);

@@ -76,6 +76,11 @@ pip wheel --no-deps -w web/public/py .   # the library, for the browser
 cd web && npm run build:pages            # into web/dist; serve it with any static server
 ```
 
+To pick cue files from your own media folder, click **Link media folder…**
+above the cue list, then **Browse…** on a cue's file field. Paths are
+saved relative to the show file, under the show's media folder
+(`media_dir`). The browser only reads file names; nothing is uploaded.
+
 **Local, with a Python server:**
 
 ```sh

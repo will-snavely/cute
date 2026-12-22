@@ -1,11 +1,21 @@
 import { dump as dumpYaml, load as loadYaml } from "js-yaml";
 import { useEffect, useState } from "react";
 import { parseInput, type Field, type FieldKind } from "../schema";
+import type { FileStatus } from "../media";
 import type { ApiIssue } from "../types";
 
 export interface CueOption {
   id: string;
   label: string;
+}
+
+/** What a media `file` field needs to offer browsing the user's media folder. */
+export interface MediaField {
+  browse: () => void;
+  /** Null when no media folder is linked. */
+  status: (file: string) => FileStatus | null;
+  folderName?: string;
+  mediaDir: string;
 }
 
 interface Props {
@@ -14,10 +24,11 @@ interface Props {
   onChange: (key: string, value: unknown) => void;
   issues?: ApiIssue[];
   cueOptions?: CueOption[];
+  media?: MediaField;
 }
 
 /** A form for one object (a cue, a cue list, the show), built from its schema fields. */
-export function ObjectForm({ fields, value, onChange, issues = [], cueOptions = [] }: Props) {
+export function ObjectForm({ fields, value, onChange, issues = [], cueOptions = [], media }: Props) {
   return (
     <div className="form">
       {fields.map((field) => {
@@ -33,6 +44,7 @@ export function ObjectForm({ fields, value, onChange, issues = [], cueOptions = 
               value={value[field.key]}
               onChange={(v) => onChange(field.key, v)}
               cueOptions={cueOptions}
+              media={media}
             />
             {fieldIssues.map((issue, i) => (
               <span key={i} className="field-error">
@@ -57,9 +69,10 @@ interface InputProps {
   value: unknown;
   onChange: (value: unknown) => void;
   cueOptions: CueOption[];
+  media?: MediaField;
 }
 
-function FieldInput({ field, value, onChange, cueOptions }: InputProps) {
+function FieldInput({ field, value, onChange, cueOptions, media }: InputProps) {
   const kind = field.kind;
   switch (kind.kind) {
     case "boolean": {
@@ -100,6 +113,29 @@ function FieldInput({ field, value, onChange, cueOptions }: InputProps) {
     }
     case "yaml":
       return <YamlInput value={value} onChange={onChange} />;
+    case "file": {
+      const text = typeof value === "string" ? value : "";
+      const status = media && text ? media.status(text) : null;
+      return (
+        <>
+          <span className="file-input">
+            <TextInput kind={kind} value={value} placeholder="media/…" onChange={onChange} />
+            {media && (
+              <button type="button" onClick={media.browse} title="Choose a file from your media folder">
+                Browse…
+              </button>
+            )}
+          </span>
+          {status === "found" && <span className="field-note ok">✓ In your media folder</span>}
+          {status === "missing" && (
+            <span className="field-note warning">Not found in your media folder “{media!.folderName}”</span>
+          )}
+          {status === "outside" && (
+            <span className="field-note muted">Outside the show's media folder ({media!.mediaDir || "the show folder"})</span>
+          )}
+        </>
+      );
+    }
     default:
       return <TextInput kind={kind} value={value} placeholder={placeholderFor(field)} onChange={onChange} />;
   }

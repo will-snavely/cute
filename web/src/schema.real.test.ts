@@ -20,7 +20,7 @@ describe("real schema", () => {
     expect(k).toMatchObject({
       number: "text",
       name: "text",
-      file: "text",
+      file: "file",
       source: "yaml",
       continue: "enum",
       pre_wait: "flex",
