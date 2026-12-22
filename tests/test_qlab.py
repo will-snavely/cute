@@ -63,10 +63,24 @@ def test_common_properties():
                  "flagged": True, "pre_wait": 1, "post_wait": 2, "continue_mode": Enum("auto_continue")}
 
 
+def test_named_colors_pass_through_and_unknown_ones_warn():
+    plan = build_plan(show_of(
+        MemoCue(number="1", color="Sky_Blue"),
+        MemoCue(number="2", color="hot pink"),
+        MemoCue(number="3", color="chartreuse"),
+        MemoCue(number="4", color="none"),
+    ))
+    assert props(plan, "c1")["color"] == "sky blue"
+    assert props(plan, "c2")["color"] == "hot pink"
+    assert "color" not in props(plan, "c3") and "color" not in props(plan, "c4")
+    [warning] = [w for w in plan.warnings if "color" in w]
+    assert warning.startswith("cue 3: QLab has no color 'chartreuse'")
+
+
 def test_hex_color_warns():
     plan = build_plan(show_of(MemoCue(number="1", color="#ff0000")))
     assert "color" not in props(plan, "c1")
-    assert any("named colors" in w for w in plan.warnings)
+    assert any("QLab has no color '#ff0000'" in w for w in plan.warnings)
 
 
 # --- audio routing -----------------------------------------------------------
@@ -252,7 +266,7 @@ def test_warnings_name_cues_by_number_and_name():
         AudioCue(name="Thunder", file="b.wav", color="#00ff00"),
         AudioCue(id="c", file="c.wav", color="#0000ff"),
     )
-    labels = [w.split(": ")[0] for w in build_plan(show).warnings if "named colors" in w]
+    labels = [w.split(": ")[0] for w in build_plan(show).warnings if "has no color" in w]
     assert labels == ['cue 3 "Rain"', 'audio cue "Thunder"', "audio cue 'c'"]
 
 

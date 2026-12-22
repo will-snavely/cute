@@ -62,6 +62,18 @@ into it, or when any of its triggers fires.
   settings yet; it warns about them. Their AppleScript names still need
   confirming on a Mac.
 
+## Cue colors
+
+`color` is a name or `#rrggbb`. QLab 5 only has 20 named colors (berry,
+blue, crimson, cyan, forest, gray, green, hot pink, indigo, lavender,
+magenta, midnight, olive, orange, peach, plum, purple, red, sky blue,
+yellow; from its OSC dictionary, which says others "may also be valid").
+The exporter sends those names (read loosely: `Sky_Blue` → `sky blue`) and
+leaves anything else out with a warning, so the script can't fail on an
+unknown color. The web app offers them as swatches (their RGB values are
+guesses: QLab doesn't publish them), plus a custom `#rrggbb` for other
+tools, and shows each cue's color as a stripe in the list.
+
 ## Naming cues in messages
 
 Errors and warnings name the cue they're about by what it has, so people

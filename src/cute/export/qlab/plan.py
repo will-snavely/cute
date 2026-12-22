@@ -169,6 +169,13 @@ class QLabStage:
     displays: list[Display]
 
 
+QLAB_COLORS = (
+    "berry", "blue", "crimson", "cyan", "forest", "gray", "green", "hot pink", "indigo", "lavender",
+    "magenta", "midnight", "olive", "orange", "peach", "plum", "purple", "red", "sky blue", "yellow",
+)
+"""QLab 5's cue color names (OSC dictionary, colorName). QLab takes no RGB colors."""
+
+
 @dataclass(frozen=True)
 class PlanWarning:
     """Something the export couldn't carry over, and the cue it's about, if any."""
@@ -417,10 +424,15 @@ class _Builder:
         if cue.notes:
             self.set(var, "notes", cue.notes)
         if cue.color:
-            if cue.color.startswith("#"):
-                self.warn(cue, f"QLab uses named colors; {cue.color} was left out")
-            else:
-                self.set(var, "color", cue.color.lower())
+            color = " ".join(cue.color.lower().replace("_", " ").replace("-", " ").split())
+            if color in QLAB_COLORS:
+                self.set(var, "color", color)
+            elif color != "none":
+                self.warn(
+                    cue,
+                    f"QLab has no color {cue.color!r}, so it was left out; QLab's colors are "
+                    + ", ".join(QLAB_COLORS),
+                )
         if not cue.armed:
             self.set(var, "armed", False)
         if cue.flagged:

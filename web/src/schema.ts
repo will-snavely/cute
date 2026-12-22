@@ -10,6 +10,7 @@ export type FieldKind =
   | { kind: "enum"; options: string[] }
   | { kind: "cue" } // the id of another cue
   | { kind: "file" } // a media path relative to the show file
+  | { kind: "color" } // a cue color: a QLab color name or #rrggbb
   | { kind: "yaml" }; // anything structured: edited as YAML text
 
 export interface Field {
@@ -56,6 +57,7 @@ function scalarTypes(s: JsonSchema): string[] | null {
 export function fieldKind(key: string, schema: JsonSchema, root: JsonSchema): FieldKind {
   if (key === "target") return { kind: "cue" };
   if (key === "file") return { kind: "file" };
+  if (key === "color") return { kind: "color" };
   const s = nonNull(schema, root);
   if (Array.isArray(s.enum)) return { kind: "enum", options: s.enum };
   const types = scalarTypes(s);

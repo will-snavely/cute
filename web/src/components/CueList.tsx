@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { cssColor } from "../colors";
 import { flatten } from "../tree";
 import type { Cue } from "../types";
 
@@ -79,7 +80,13 @@ export function CueListView({ cues, selectedId, onSelect, errorIds, warningIds, 
               onClick={() => onSelect(cue.id)}
               aria-selected={cue.id === selectedId}
             >
-              <td className="col-status">{status && <span className={`dot ${status}`} title={STATUS_TITLES[status]} />}</td>
+              <td
+                className="col-status"
+                style={cssColor(cue.color) ? { boxShadow: `inset 4px 0 0 ${cssColor(cue.color)}` } : undefined}
+                title={typeof cue.color === "string" ? `Color: ${cue.color}` : undefined}
+              >
+                {status && <span className={`dot ${status}`} title={STATUS_TITLES[status]} />}
+              </td>
               <td className="col-number">{cue.number}</td>
               <td style={{ paddingLeft: `${0.5 + depth * 1.25}rem` }}>
                 {cue.type === "group" && (

@@ -44,7 +44,7 @@
             }
           ],
           "default": null,
-          "description": "A color name or #rrggbb.",
+          "description": "A color name or #rrggbb. QLab only has named colors: berry, blue, crimson, cyan, forest, gray, green, hot pink, indigo, lavender, magenta, midnight, olive, orange, peach, plum, purple, red, sky blue, yellow.",
           "title": "Color"
         },
         "armed": {
@@ -661,7 +661,7 @@
             }
           ],
           "default": null,
-          "description": "A color name or #rrggbb.",
+          "description": "A color name or #rrggbb. QLab only has named colors: berry, blue, crimson, cyan, forest, gray, green, hot pink, indigo, lavender, magenta, midnight, olive, orange, peach, plum, purple, red, sky blue, yellow.",
           "title": "Color"
         },
         "armed": {
@@ -1051,7 +1051,7 @@
             }
           ],
           "default": null,
-          "description": "A color name or #rrggbb.",
+          "description": "A color name or #rrggbb. QLab only has named colors: berry, blue, crimson, cyan, forest, gray, green, hot pink, indigo, lavender, magenta, midnight, olive, orange, peach, plum, purple, red, sky blue, yellow.",
           "title": "Color"
         },
         "armed": {
@@ -1291,7 +1291,7 @@
             }
           ],
           "default": null,
-          "description": "A color name or #rrggbb.",
+          "description": "A color name or #rrggbb. QLab only has named colors: berry, blue, crimson, cyan, forest, gray, green, hot pink, indigo, lavender, magenta, midnight, olive, orange, peach, plum, purple, red, sky blue, yellow.",
           "title": "Color"
         },
         "armed": {
@@ -1601,7 +1601,7 @@
             }
           ],
           "default": null,
-          "description": "A color name or #rrggbb.",
+          "description": "A color name or #rrggbb. QLab only has named colors: berry, blue, crimson, cyan, forest, gray, green, hot pink, indigo, lavender, magenta, midnight, olive, orange, peach, plum, purple, red, sky blue, yellow.",
           "title": "Color"
         },
         "armed": {
@@ -1936,7 +1936,7 @@
             }
           ],
           "default": null,
-          "description": "A color name or #rrggbb.",
+          "description": "A color name or #rrggbb. QLab only has named colors: berry, blue, crimson, cyan, forest, gray, green, hot pink, indigo, lavender, magenta, midnight, olive, orange, peach, plum, purple, red, sky blue, yellow.",
           "title": "Color"
         },
         "armed": {
@@ -2287,7 +2287,7 @@
             }
           ],
           "default": null,
-          "description": "A color name or #rrggbb.",
+          "description": "A color name or #rrggbb. QLab only has named colors: berry, blue, crimson, cyan, forest, gray, green, hot pink, indigo, lavender, magenta, midnight, olive, orange, peach, plum, purple, red, sky blue, yellow.",
           "title": "Color"
         },
         "armed": {
@@ -2445,7 +2445,7 @@
             }
           ],
           "default": null,
-          "description": "A color name or #rrggbb.",
+          "description": "A color name or #rrggbb. QLab only has named colors: berry, blue, crimson, cyan, forest, gray, green, hot pink, indigo, lavender, magenta, midnight, olive, orange, peach, plum, purple, red, sky blue, yellow.",
           "title": "Color"
         },
         "armed": {
@@ -2688,7 +2688,7 @@
             }
           ],
           "default": null,
-          "description": "A color name or #rrggbb.",
+          "description": "A color name or #rrggbb. QLab only has named colors: berry, blue, crimson, cyan, forest, gray, green, hot pink, indigo, lavender, magenta, midnight, olive, orange, peach, plum, purple, red, sky blue, yellow.",
           "title": "Color"
         },
         "armed": {
@@ -3104,7 +3104,7 @@
             }
           ],
           "default": null,
-          "description": "A color name or #rrggbb.",
+          "description": "A color name or #rrggbb. QLab only has named colors: berry, blue, crimson, cyan, forest, gray, green, hot pink, indigo, lavender, magenta, midnight, olive, orange, peach, plum, purple, red, sky blue, yellow.",
           "title": "Color"
         },
         "armed": {

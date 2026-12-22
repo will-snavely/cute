@@ -2,6 +2,7 @@ import { dump as dumpYaml, load as loadYaml } from "js-yaml";
 import { useEffect, useState } from "react";
 import { parseInput, type Field, type FieldKind } from "../schema";
 import type { FileStatus } from "../media";
+import { ColorInput } from "./ColorInput";
 import type { ApiIssue } from "../types";
 
 export interface CueOption {
@@ -33,8 +34,14 @@ export function ObjectForm({ fields, value, onChange, issues = [], cueOptions = 
     <div className="form">
       {fields.map((field) => {
         const fieldIssues = issues.filter((i) => i.field === field.key);
+        // Controls made of several buttons can't sit in a <label>: a click on the label would press the first one.
+        const Wrapper = field.kind.kind === "color" ? "div" : "label";
         return (
-          <label key={field.key} className={`field field-${field.kind.kind}${fieldIssues.length ? " has-error" : ""}`}>
+          <Wrapper
+            key={field.key}
+            className={`field field-${field.kind.kind}${fieldIssues.length ? " has-error" : ""}`}
+            {...(Wrapper === "div" ? { role: "group", "aria-label": field.title } : {})}
+          >
             <span className="field-title" title={field.description}>
               {field.title}
               {field.required && <span className="required">*</span>}
@@ -51,7 +58,7 @@ export function ObjectForm({ fields, value, onChange, issues = [], cueOptions = 
                 {issue.message}
               </span>
             ))}
-          </label>
+          </Wrapper>
         );
       })}
     </div>
@@ -113,6 +120,8 @@ function FieldInput({ field, value, onChange, cueOptions, media }: InputProps) {
     }
     case "yaml":
       return <YamlInput value={value} onChange={onChange} />;
+    case "color":
+      return <ColorInput value={value} onChange={onChange} />;
     case "file": {
       const text = typeof value === "string" ? value : "";
       const status = media && text ? media.status(text) : null;

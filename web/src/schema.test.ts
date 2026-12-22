@@ -40,7 +40,7 @@ describe("schema fields", () => {
       target: "cue",
       continue: "enum",
       post_wait: "flex",
-      color: "text",
+      color: "color",
       armed: "boolean",
       triggers: "yaml",
       play_count: "number",

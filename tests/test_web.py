@@ -126,7 +126,7 @@ def test_errors_and_warnings_name_the_cue(client):
     show["cue_lists"][0]["cues"].pop()
     [warning] = client.post("/api/export/qlab", json={"show": show}).json()["warnings"]
     assert warning["cue"] == 'cue 4 "Doors"' and warning["cue_id"] == "m"
-    assert warning["message"].startswith("QLab uses named colors")
+    assert warning["message"].startswith("QLab has no color '#123456'")
 
 
 def test_export_qlab_refuses_invalid(client):

@@ -47,7 +47,12 @@ class CueBase(CuteModel):
     number: CueNumber = ""
     name: str = ""
     notes: str = ""
-    color: str | None = Field(None, description="A color name or #rrggbb.")
+    color: str | None = Field(
+        None,
+        description="A color name or #rrggbb. QLab only has named colors: berry, blue, crimson, cyan, "
+        "forest, gray, green, hot pink, indigo, lavender, magenta, midnight, olive, orange, peach, "
+        "plum, purple, red, sky blue, yellow.",
+    )
     armed: bool = True
     flagged: bool = False
     pre_wait: Duration = Field(0.0, description="Delay between the cue starting and it taking effect.")

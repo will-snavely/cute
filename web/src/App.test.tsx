@@ -22,6 +22,7 @@ const schema = {
         number: { type: ["string", "number"], title: "Number" },
         name: { type: "string", title: "Name" },
         file: { anyOf: [{ type: "string" }, { type: "null" }], title: "File" },
+        color: { anyOf: [{ type: "string" }, { type: "null" }], title: "Color" },
       },
     },
     StopCue: {
@@ -78,6 +79,26 @@ afterEach(() => {
 });
 
 describe("App", () => {
+  it("picks a cue color from swatches", async () => {
+    render(<App />);
+    await screen.findByText(/No cues yet/);
+    fireEvent.click(screen.getByRole("button", { name: "audio" }));
+    const hotPink = await screen.findByRole("radio", { name: "hot pink" });
+    fireEvent.click(hotPink);
+    expect(hotPink.getAttribute("aria-checked")).toBe("true");
+    const stripe = document.querySelector("tbody .col-status") as HTMLElement;
+    expect(stripe.style.boxShadow).toMatch(/inset/);
+    expect(stripe.style.boxShadow).toMatch(/rgb\(255, 79, 163\)/); // hot pink's swatch
+    expect(stripe.title).toBe("Color: hot pink");
+
+    fireEvent.input(screen.getByLabelText("Custom color"), { target: { value: "#123456" } });
+    expect(screen.getByText(/custom colors don't carry over to QLab/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("radio", { name: "No color" }));
+    expect((document.querySelector("tbody .col-status") as HTMLElement).style.boxShadow).toBe("");
+    await act(async () => {});
+  });
+
   it("names the cues behind export problems, and goes to them", async () => {
     localStorage.clear();
     render(<App />);
