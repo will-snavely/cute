@@ -57,6 +57,27 @@ afterEach(() => {
 });
 
 describe("App", () => {
+  it("numbers new cues from their neighbors", async () => {
+    localStorage.clear();
+    render(<App />);
+    await screen.findByText(/No cues yet/);
+    const add = () => fireEvent.click(screen.getByRole("button", { name: "memo" }));
+    const numbers = () => [...document.querySelectorAll("tbody .col-number")].map((td) => td.textContent);
+
+    add();
+    add();
+    expect(numbers()).toEqual(["1", "2"]);
+
+    fireEvent.click(screen.getAllByRole("row")[1]); // select cue 1
+    add();
+    expect(numbers()).toEqual(["1", "1.1", "2"]);
+
+    fireEvent.click(screen.getByLabelText(/Number new cues/));
+    add(); // after 1.1, with numbering off
+    expect(numbers()).toEqual(["1", "1.1", "", "2"]);
+    await act(async () => {});
+  });
+
   it("adds and edits cues, and shows problems from the server", async () => {
     render(<App />);
     await screen.findByText(/No cues yet/);

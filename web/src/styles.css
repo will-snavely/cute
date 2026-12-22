@@ -77,6 +77,7 @@ code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fo
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; padding: 0.5rem 0.75rem; background: var(--panel); }
 .toolbar .label { color: var(--muted); margin-right: 0.25rem; }
 .toolbar .spacer { flex: 1; }
+.toolbar .auto-number { margin-left: 0.5rem; color: var(--muted); font-size: 0.85em; display: flex; align-items: center; gap: 0.3rem; }
 .toolbar .add { font-size: 0.85em; text-transform: capitalize; }
 
 .list-scroll { flex: 1; overflow: auto; }

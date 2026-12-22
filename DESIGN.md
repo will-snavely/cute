@@ -201,6 +201,12 @@ Media cues (audio now, video later) share `file`, `source` and `sha256`:
   - The editor keeps the show as loose JSON and lets the server validate
     (debounced), so a half-typed value is never lost or rewritten.
   - The frontend makes ids (`crypto.randomUUID()`) for new cues and lists.
+  - New cues are numbered (`numbering.ts`, toggle "Number new cues"): the
+    first free number between the nearest numbered cues before and after
+    (in display order, groups included; lettered numbers like "A" are
+    skipped), whole numbers first, then 1, 2, 3 decimals. At the end:
+    last + 1; between 1 and 2: 1.1; between 1 and 1.1: 1.01. Unique across
+    the show, as QLab requires; left blank if nothing fits.
   - `tree.ts`: pure cue-tree operations (insert, move, indent into the
     group above, outdent, flatten).
   - `schema.ts`: inspector fields from the JSON Schema: text, number,

@@ -24,7 +24,10 @@ import {
   updateAt,
   walk,
 } from "./tree";
+import { suggestNumber } from "./numbering";
 import type { ApiIssue, CheckResult, Cue, GoogleConfig, JsonSchema, Show } from "./types";
+
+const AUTO_NUMBER_KEY = "cute.autoNumber";
 
 type Source = { kind: "local"; name: string } | { kind: "drive"; id: string; name: string; parent?: string };
 type Panel = { kind: "cue" } | { kind: "list" } | { kind: "show" };
@@ -42,7 +45,10 @@ export function App() {
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const [exporting, setExporting] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  const [autoNumber, setAutoNumber] = useState(() => localStorage.getItem(AUTO_NUMBER_KEY) !== "off");
   const drive = useRef<Drive | null>(null);
+
+  useEffect(() => localStorage.setItem(AUTO_NUMBER_KEY, autoNumber ? "on" : "off"), [autoNumber]);
 
   useEffect(() => {
     if (inBrowser) setMessage({ text: "Starting up: loading Python in the browser (about 10 MB the first time)…" });
@@ -138,7 +144,21 @@ export function App() {
 
   const addCue = (type: string) => {
     const cue = newCue(type);
-    editCues((c) => insertAfter(c, selectedId, cue));
+    edit((s) => {
+      const added = {
+        ...s,
+        cue_lists: s.cue_lists.map((l, i) => (i === listIndex ? { ...l, cues: insertAfter(l.cues, selectedId, cue) } : l)),
+      };
+      const number = autoNumber ? suggestNumber(added, listIndex, cue.id) : undefined;
+      if (!number) return added;
+      const path = findPath(added.cue_lists[listIndex].cues, cue.id)!;
+      return {
+        ...added,
+        cue_lists: added.cue_lists.map((l, i) =>
+          i === listIndex ? { ...l, cues: updateAt(l.cues, path, (c) => ({ ...c, number })) } : l,
+        ),
+      };
+    });
     setSelectedId(cue.id);
     setPanel({ kind: "cue" });
   };
@@ -424,6 +444,10 @@ export function App() {
                 {t}
               </button>
             ))}
+            <label className="auto-number" title="Give new cues a number from the cues around them">
+              <input type="checkbox" checked={autoNumber} onChange={(e) => setAutoNumber(e.target.checked)} /> Number
+              new cues
+            </label>
             <span className="spacer" />
             <button onClick={() => selectedId && editCues((c) => moveBy(c, selectedId, -1))} disabled={!selected} title="Move up">
               ↑
