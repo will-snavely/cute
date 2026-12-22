@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableMoves, cueLabels, findPath, flatten, indent, insertAfter, moveBy, moveTo, outdent, removeAt, setField } from "./tree";
+import { availableMoves, cueLabels, findPath, flatten, groupCue, indent, ungroup, insertAfter, moveBy, moveTo, outdent, removeAt, setField } from "./tree";
 import type { Cue, Show } from "./types";
 
 const memo = (id: string): Cue => ({ type: "memo", id });
@@ -16,6 +16,15 @@ describe("tree", () => {
     expect(availableMoves(cues, "d")).toEqual({ up: true, down: false, indent: true, outdent: false });
     expect(availableMoves(cues, "b")).toEqual({ up: false, down: true, indent: false, outdent: true });
     expect(availableMoves(cues, "c")).toEqual({ up: true, down: false, indent: false, outdent: true });
+  });
+
+  it("groups a cue in its place, and ungroups", () => {
+    const wrapped = groupCue(cues, "b", group("n", []));
+    expect(wrapped[1].cues!.map((c) => c.id)).toEqual(["n", "c"]);
+    expect(wrapped[1].cues![0].cues!.map((c) => c.id)).toEqual(["b"]);
+    expect(ungroup(wrapped, "n")).toEqual(cues);
+    expect(ungroup(cues, "g").map((c) => c.id)).toEqual(["a", "b", "c", "d"]);
+    expect(ungroup(cues, "a")).toBe(cues);
   });
 
   it("finds paths", () => {

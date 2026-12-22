@@ -14,6 +14,8 @@ interface Props {
   /** Cues whose file isn't in the linked media folder. */
   missingIds?: ReadonlySet<string>;
   labels: ReadonlyMap<string, string>;
+  /** Right click on a cue (it is selected first). */
+  onContextMenu?: (id: string, x: number, y: number) => void;
 }
 
 const CONTINUE_MARK: { [mode: string]: string } = { auto_continue: "↧", auto_follow: "⤓" };
@@ -57,6 +59,7 @@ export function CueListView({
   warningIds,
   missingIds = new Set(),
   labels,
+  onContextMenu,
 }: Props) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [dragging, setDragging] = useState<{ id: string; path: Path } | null>(null);
@@ -118,6 +121,12 @@ export function CueListView({
                 drop?.id === cue.id ? `drop-${drop.position}` : "",
               ].join(" ")}
               onClick={() => onSelect(cue.id)}
+              onContextMenu={(e) => {
+                if (!onContextMenu) return;
+                e.preventDefault();
+                onSelect(cue.id);
+                onContextMenu(cue.id, e.clientX, e.clientY);
+              }}
               aria-selected={cue.id === selectedId}
               draggable={Boolean(onMove)}
               onDragStart={(e) => {

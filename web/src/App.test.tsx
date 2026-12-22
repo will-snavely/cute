@@ -124,6 +124,49 @@ describe("App", () => {
     await act(async () => {});
   });
 
+  it("groups, ungroups and deletes from a cue's right-click menu", async () => {
+    localStorage.clear();
+    render(<App />);
+    await screen.findByText(/No cues yet/);
+    fireEvent.click(screen.getByRole("button", { name: "memo" }));
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Rain" } });
+    fireEvent.click(screen.getByRole("button", { name: "memo" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Wind" } });
+
+    const row = (name: string) => screen.getAllByRole("row").find((r) => r.textContent?.includes(name));
+    const nameCell = (name: string) => row(name)!.querySelectorAll("td")[2] as HTMLElement;
+    const menuItem = (name: string) => screen.getByRole("menuitem", { name });
+
+    // Group: Rain goes into a new group (numbered before it), which is selected.
+    fireEvent.contextMenu(row("Rain")!);
+    expect(screen.getByRole("menu")).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Ungroup" })).toBeNull(); // not a group
+    expect((menuItem("Out of group") as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(menuItem("Group"));
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(nameCell("Rain").style.paddingLeft).toBe("1.75rem");
+    const groupRow = screen.getAllByRole("row").find((r) => r.textContent?.includes("1 cues"))!;
+    expect(groupRow.getAttribute("aria-selected")).toBe("true");
+
+    // Escape closes the menu without doing anything.
+    fireEvent.contextMenu(row("Wind")!);
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+
+    // Ungroup: Rain comes back out, the group goes away.
+    fireEvent.contextMenu(groupRow);
+    fireEvent.click(menuItem("Ungroup"));
+    expect(nameCell("Rain").style.paddingLeft).toBe("0.5rem");
+    expect(screen.queryByText("1 cues")).toBeNull();
+
+    // Delete.
+    fireEvent.contextMenu(row("Wind")!);
+    fireEvent.click(menuItem("Delete"));
+    expect(row("Wind")).toBeUndefined();
+    expect(row("Rain")).toBeTruthy();
+    await act(async () => {});
+  });
+
   it("picks a cue color from swatches", async () => {
     render(<App />);
     await screen.findByText(/No cues yet/);

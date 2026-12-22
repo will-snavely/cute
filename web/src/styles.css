@@ -83,6 +83,13 @@ code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fo
 .selection-bar { padding-top: 0; border-bottom: 1px solid var(--line); }
 .selection-bar button { font-size: 0.85em; }
 .selection-bar .selection-name { min-width: 8rem; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.context-menu { position: fixed; z-index: 50; min-width: 11rem; display: flex; flex-direction: column; padding: 0.25rem; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }
+.context-menu button { text-align: left; border: none; background: transparent; border-radius: 4px; padding: 0.3rem 0.6rem; font-size: 0.9em; }
+.context-menu button:hover:not(:disabled), .context-menu button:focus-visible { background: #263552; outline: none; }
+.context-menu button:disabled { opacity: 0.4; }
+.context-menu button.separated { margin-top: 0.5rem; position: relative; }
+.context-menu button.separated::before { content: ""; position: absolute; left: 0.3rem; right: 0.3rem; top: -0.25rem; border-top: 1px solid var(--line); }
+.context-menu button.danger { color: var(--error); }
 .button-group { display: inline-flex; }
 .button-group button { border-radius: 0; }
 .button-group button + button { margin-left: -1px; }

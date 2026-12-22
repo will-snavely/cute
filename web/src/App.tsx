@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, formatFor, inBrowser, type Format } from "./api";
+import { ContextMenu, type MenuItem } from "./components/ContextMenu";
 import { CueListView } from "./components/CueList";
 import { ExportDialog } from "./components/ExportDialog";
 import { ObjectForm, type CueOption } from "./components/ObjectForm";
@@ -14,6 +15,7 @@ import {
   editable,
   findPath,
   getAt,
+  groupCue,
   indent,
   insertAfter,
   moveBy,
@@ -24,6 +26,7 @@ import {
   outdent,
   removeAt,
   setField,
+  ungroup,
   updateAt,
   walk,
 } from "./tree";
@@ -159,16 +162,16 @@ export function App() {
 
   // --- cue operations
 
-  const addCue = (type: string) => {
-    const cue = newCue(type);
+  /** Change this list's cues, then number the new cue `id` if numbering is on. */
+  const editAndNumber = (fn: (cues: Cue[]) => Cue[], id: string) =>
     edit((s) => {
       const added = {
         ...s,
-        cue_lists: s.cue_lists.map((l, i) => (i === listIndex ? { ...l, cues: insertAfter(l.cues, selectedId, cue) } : l)),
+        cue_lists: s.cue_lists.map((l, i) => (i === listIndex ? { ...l, cues: fn(l.cues) } : l)),
       };
-      const number = autoNumber ? suggestNumber(added, listIndex, cue.id) : undefined;
-      if (!number) return added;
-      const path = findPath(added.cue_lists[listIndex].cues, cue.id)!;
+      const number = autoNumber ? suggestNumber(added, listIndex, id) : undefined;
+      const path = findPath(added.cue_lists[listIndex].cues, id);
+      if (!number || !path) return added;
       return {
         ...added,
         cue_lists: added.cue_lists.map((l, i) =>
@@ -176,13 +179,51 @@ export function App() {
         ),
       };
     });
+
+  const addCue = (type: string) => {
+    const cue = newCue(type);
+    editAndNumber((c) => insertAfter(c, selectedId, cue), cue.id);
     setSelectedId(cue.id);
     setPanel({ kind: "cue" });
   };
-  const deleteCue = () => {
-    if (!selectedPath) return;
-    editCues((c) => removeAt(c, selectedPath));
-    setSelectedId(null);
+  const deleteCue = (id = selectedId) => {
+    if (!id) return;
+    editCues((c) => {
+      const path = findPath(c, id);
+      return path ? removeAt(c, path) : c;
+    });
+    if (id === selectedId) setSelectedId(null);
+  };
+  /** Put a cue in a new group, in its place. */
+  const groupIt = (id: string) => {
+    const group = newCue("group");
+    editAndNumber((c) => groupCue(c, id, group), group.id);
+    setSelectedId(group.id);
+    setPanel({ kind: "cue" });
+  };
+  const ungroupIt = (id: string) => {
+    const group = findPath(cues, id) ? getAt(cues, findPath(cues, id)!) : null;
+    editCues((c) => ungroup(c, id));
+    setSelectedId(group?.cues?.[0]?.id ?? null);
+  };
+
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const menuItems = (id: string): MenuItem[] => {
+    const path = findPath(cues, id);
+    const cue = path ? getAt(cues, path) : null;
+    const can = availableMoves(cues, id);
+    return [
+      { label: "Group", onSelect: () => groupIt(id) },
+      ...(cue?.type === "group"
+        ? [{ label: "Ungroup", onSelect: () => ungroupIt(id) }]
+        : []),
+      { label: "Into group above", onSelect: () => editCues((c) => indent(c, id)), disabled: !can.indent },
+      { label: "Out of group", onSelect: () => editCues((c) => outdent(c, id)), disabled: !can.outdent },
+      { label: "Move up", onSelect: () => editCues((c) => moveBy(c, id, -1)), disabled: !can.up, separator: true },
+      { label: "Move down", onSelect: () => editCues((c) => moveBy(c, id, 1)), disabled: !can.down },
+      { label: "Delete", onSelect: () => deleteCue(id), danger: true, separator: true },
+    ];
   };
   const changeCue = (key: string, value: unknown) => {
     if (!selectedPath) return;
@@ -601,7 +642,7 @@ export function App() {
               </button>
             </span>
             <span className="spacer" />
-            <button className="danger" onClick={deleteCue} disabled={!selected} title="Delete the selected cue">
+            <button className="danger" onClick={() => deleteCue()} disabled={!selected} title="Delete the selected cue">
               Delete
             </button>
           </div>
@@ -618,7 +659,20 @@ export function App() {
               missingIds={missingIds}
               labels={labels}
               onMove={(id, targetId, position) => editCues((c) => moveTo(c, id, targetId, position))}
+              onContextMenu={(id, x, y) => {
+                setPanel({ kind: "cue" });
+                setMenu({ id, x, y });
+              }}
             />
+            {menu && findPath(cues, menu.id) && (
+              <ContextMenu
+                x={menu.x}
+                y={menu.y}
+                label={`Cue ${labels.get(menu.id) ?? ""}`}
+                items={menuItems(menu.id)}
+                onClose={closeMenu}
+              />
+            )}
           </div>
           <footer className="problems">
             {check === null ? (

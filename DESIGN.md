@@ -249,6 +249,10 @@ Media cues (audio now, video later) share `file`, `source` and `sha256`:
     settings); below it the Add row, then a row for the selected cue (move
     up/down, into/out of a group, delete), each disabled when it would do
     nothing (`availableMoves`).
+  - Right-clicking a cue selects it and opens a menu (`ContextMenu.tsx`):
+    Group (puts the cue in a new group in its place, numbered like a new
+    cue), Ungroup (groups only: replaces the group with its cues), into /
+    out of group, move up / down, delete.
   - Drag and drop in the cue list: dropping on the top or bottom quarter of
     a row puts the cue before or after it; the middle of a group row puts
     it inside (at the end); below the list moves it to the end of the

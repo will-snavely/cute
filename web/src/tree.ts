@@ -116,6 +116,30 @@ export function insertAfter(cues: Cue[], selectedId: string | null, cue: Cue): C
   return insertAt(cues, next, cue);
 }
 
+/** Put a cue inside `group` (which should have no cues), in the cue's place. */
+export function groupCue(cues: Cue[], id: string, group: Cue): Cue[] {
+  const path = findPath(cues, id);
+  if (!path) return cues;
+  const cue = getAt(cues, path);
+  return updateChildren(cues, path.slice(0, -1), (children) =>
+    children.map((c, i) => (i === path[path.length - 1] ? { ...group, cues: [cue] } : c)),
+  );
+}
+
+/** Replace a group with its cues. */
+export function ungroup(cues: Cue[], id: string): Cue[] {
+  const path = findPath(cues, id);
+  if (!path) return cues;
+  const group = getAt(cues, path);
+  if (group.type !== "group") return cues;
+  const index = path[path.length - 1];
+  return updateChildren(cues, path.slice(0, -1), (children) => [
+    ...children.slice(0, index),
+    ...(group.cues ?? []),
+    ...children.slice(index + 1),
+  ]);
+}
+
 /** Which of moveBy / indent / outdent would change anything for this cue. */
 export function availableMoves(cues: Cue[], id: string | null) {
   const none = { up: false, down: false, indent: false, outdent: false };
