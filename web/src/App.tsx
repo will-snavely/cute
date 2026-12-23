@@ -600,7 +600,10 @@ export function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <h1>cute</h1>
+        <h1>
+          <img className="logo" src={`${import.meta.env.BASE_URL}logo-64.png`} alt="" />
+          cute
+        </h1>
         <MenuBar menus={menus} />
         <input
           className="title"

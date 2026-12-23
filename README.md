@@ -153,3 +153,7 @@ print(dumps(show))
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+The seal logo (`web/public/logo-*.png`) is the seal emoji from Google's
+[Noto Emoji](https://github.com/googlefonts/noto-emoji), resized, used under the
+[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).

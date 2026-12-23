@@ -56,7 +56,8 @@ code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fo
   background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
-.topbar h1 { font-size: 1.1rem; margin: 0; letter-spacing: 0.05em; }
+.topbar h1 { font-size: 1.1rem; margin: 0; letter-spacing: 0.05em; display: flex; align-items: center; gap: 0.4rem; }
+.topbar h1 .logo { width: 26px; height: 26px; }
 .topbar .title { max-width: 18rem; background: transparent; border-color: transparent; font-weight: 600; }
 .topbar .title:hover { border-color: var(--line); }
 .file-status { color: var(--muted); font-size: 0.9em; white-space: nowrap; }
