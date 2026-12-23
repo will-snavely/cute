@@ -35,7 +35,8 @@ and each tool or format (QLab, Eos, Show Cue Systems, CSV, ...).
 ## How cues start
 
 A cue starts when the operator GOes on it, when the cue before it continues
-into it, or when any of its triggers fires.
+into it, or when any of its triggers fires. [RUNTIME.md](RUNTIME.md) gives
+the exact rules a player follows (timing, the playhead, groups, fades).
 
 - **`continue`** links a cue to the next one in the same list or group:
   - `auto_continue`: the next cue starts `post_wait` seconds after this
