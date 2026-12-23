@@ -7,6 +7,7 @@ static app, where it runs in the browser on Pyodide (``call``).
 
 from __future__ import annotations
 
+import base64
 import json
 import re
 from typing import Any, Literal
@@ -16,6 +17,7 @@ from pydantic import BaseModel, ValidationError
 
 from cute import io
 from cute.export.qlab import to_applescript
+from cute.export.qlc import file_stem, to_qlc
 from cute.locate import clean_message, locate
 from cute.model import Show
 from cute.model.show import DEFER_CHECKS, Issue
@@ -55,6 +57,16 @@ class ExportResult(BaseModel):
     setup_sheet: list[str]
     warnings: list[ApiIssue]
     """What the export couldn't carry over; each message without the cue's name, which is in ``cue``."""
+
+
+class QlcExportResult(BaseModel):
+    filename: str
+    archive: str
+    """The zip archive, base64-encoded."""
+    files: list[str]
+    """What's in the archive: the workspace, then its fixture definitions."""
+    setup_sheet: list[str]
+    warnings: list[ApiIssue]
 
 
 # --- Checking ----------------------------------------------------------------
@@ -138,12 +150,32 @@ def export_qlab(
     )
 
 
+def export_qlc(show: dict[str, Any]) -> QlcExportResult | CheckResult:
+    """A QLC+ workspace and its fixture definitions, zipped; or the show's problems if it has any.
+
+    Media paths are as the show gives them, so the files belong in the show folder.
+    """
+    model, result = read_show(show)
+    if model is None or not result.ok:
+        return result
+    stem = file_stem(model.title)
+    export = to_qlc(model, stem)
+    return QlcExportResult(
+        filename=f"{stem} (QLC+).zip",
+        archive=base64.b64encode(export.zip()).decode("ascii"),
+        files=[f.name for f in export.files],
+        setup_sheet=export.setup_sheet,
+        warnings=[ApiIssue(message=note.message, cue_id=note.cue_id, cue=note.cue) for note in export.notes],
+    )
+
+
 OPERATIONS = {
     "schema": schema,
     "check": check,
     "parse": parse,
     "format": format_show,
     "export_qlab": export_qlab,
+    "export_qlc": export_qlc,
 }
 
 

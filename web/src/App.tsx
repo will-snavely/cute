@@ -568,7 +568,7 @@ export function App() {
             </>
           )}
           <button className="primary" onClick={() => setExporting(true)}>
-            Export to QLab…
+            Export…
           </button>
         </nav>
       </header>

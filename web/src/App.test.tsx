@@ -86,6 +86,16 @@ beforeEach(() => {
         }));
         return new Response(JSON.stringify({ ok: false, show: null, errors, warnings: [] }), { status: 422 });
       }
+      if (url === "/api/export/qlc") {
+        const first = body.show.cue_lists[0].cues[0];
+        return json({
+          filename: "Untitled (QLC+).zip",
+          archive: btoa("PK fake zip"),
+          files: ["Untitled.qxw", "cute-rgb.qxf"],
+          setup_sheet: ["Patch an output for universe(s) 1"],
+          warnings: [{ message: "QLC+ steps have no pre wait; it was left out", path: [], cue_id: first.id }],
+        });
+      }
       return new Response("not found", { status: 404 });
     }),
   );
@@ -261,7 +271,8 @@ describe("App", () => {
     fireEvent.click(screen.getByLabelText(/Number new cues/)); // the second cue gets no number
     fireEvent.click(screen.getByRole("button", { name: "memo" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Export to QLab…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Export…" }));
+    fireEvent.click(screen.getByRole("radio", { name: "QLab 5" }));
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
     await screen.findByText(/Fix these 2 problems/);
     const dialog = screen.getByRole("dialog");
@@ -273,6 +284,33 @@ describe("App", () => {
     expect(screen.getAllByRole("row").find((r) => r.getAttribute("aria-selected") === "true")?.textContent).toContain(
       "Rain",
     );
+    await act(async () => {});
+  });
+
+  it("exports for QLC+ as a zip, and remembers the choice", async () => {
+    localStorage.clear();
+    const created: Blob[] = [];
+    vi.stubGlobal("URL", { ...URL, createObjectURL: (b: Blob) => (created.push(b), "blob:x"), revokeObjectURL: () => {} });
+    render(<App />);
+    await screen.findByText(/No cues yet/);
+    fireEvent.click(screen.getByRole("button", { name: "memo" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Export…" }));
+    fireEvent.click(screen.getByRole("radio", { name: "QLC+ 4" }));
+    expect(screen.getByRole("dialog").textContent).toContain("Unzip it into the show folder");
+    fireEvent.click(screen.getByRole("button", { name: "Export" }));
+    const save = await screen.findByRole("button", { name: "Download Untitled (QLC+).zip" });
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.textContent).toContain("cute-rgb.qxf");
+    expect(dialog.textContent).toContain("Set up in QLC+ by hand");
+    expect(dialog.textContent).toContain("no pre wait");
+    fireEvent.click(save);
+    expect(created[0].type).toBe("application/zip");
+    expect(created[0].size).toBe("PK fake zip".length);
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Export…" }));
+    expect((screen.getByRole("radio", { name: "QLC+ 4" }) as HTMLInputElement).checked).toBe(true);
     await act(async () => {});
   });
 

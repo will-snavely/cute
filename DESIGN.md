@@ -368,6 +368,42 @@ From QLab 5's AppleScript and OSC docs (December 2026):
   intensity slider, color, and "+ attribute" for what the fixtures have.
   `web/src/lighting.ts` mirrors the built-in types; keep them in step.
 
+## QLC+ export
+
+`cute export qlc show.yaml [-o out.qxw|out.zip]`, code in
+`cute/export/qlc.py`; the web app's Export dialog offers it as a zip.
+Checked by loading exports in QLC+ 4.14.3 (Ubuntu package, run offscreen
+with `-w -p`) and reading DMX back through its web API after GOs: values
+and tracking matched.
+
+- **Fixtures**: a type that is just `intensity` is QLC+'s built-in Generic
+  dimmer. Every other type gets a definition, manufacturer `cute`, model
+  the type id, file `cute-<type>.qxf`. QLC+ falls back to
+  `<workspace folder>/<Manufacturer>-<Model>.qxf` (spaces as `-`) for a
+  definition it doesn't have, so they must sit beside the workspace.
+  Attributes map to QLC+ channel presets (intensity → IntensityMasterDimmer,
+  red → IntensityRed, pan → PositionPan, `_fine` → the Fine preset, ...);
+  others get a group by name prefix and one 0-255 capability. Addresses and
+  universes are 0-based in the file.
+- **Scenes**: one per light cue, holding the full tracked look of every
+  patched fixture (so a cue looks the same however it's reached). Raw
+  `dmx` on unpatched addresses gets a one-channel Generic dimmer each.
+- **Chaser** per cue list (tracking runs within a list), SpeedModes
+  PerStep, played by a **Cue List** widget in the Virtual Console. A step's
+  fade in is the cue's up time; its fade out is the *next* cue's down time,
+  since QLC+ fades the outgoing step out as the next one fades in. GO →
+  Hold 4294967294 (QLC+'s infinite); auto-follow and auto-continue become
+  the hold. Steps write both `Hold` (current QLC+) and `Duration` (older).
+- **Audio, video, image** cues → Audio and Video functions with a toggle
+  button each. Not chaser steps: a chaser stops a step's function when it
+  moves on, which would cut the sound. Volume is the level as linear gain.
+  Media paths are relative to the workspace's folder.
+- Left out, with notes: start/stop/pause/fade cues, triggers, pre waits,
+  disarming, playback start/end/rate/routing, video layers and opacity.
+  Memos, waits and groups are dropped silently.
+- Later: timeline groups as Shows (tracks), fixture groups, hotkey
+  triggers as button keys.
+
 ## Planned
 - **QLab adapter** builds a list of operations (create cue, set property),
   then renders it as live OSC to a Mac on the network, or as an AppleScript
@@ -380,14 +416,14 @@ From QLab 5's AppleScript and OSC docs (December 2026):
 1. Audio: audio and fade cues, outputs and devices, QLab AppleScript
    exporter. **Done; waiting on testing with a real QLab.** Then a QLab OSC
    sender.
-2. Lighting: rig, levels, tracking, web editing. **Done.** Next: QLC+
-   export, then console triggers and Eos export.
+2. Lighting: rig, levels, tracking, web editing, QLC+ export. **Done.**
+   Next: console triggers and Eos export.
 3. Video: stages, displays, video and image cues, picture fades, QLab
    export. **Done; waiting on testing with a real QLab.**
 3a. Web app skeleton: API, cue list, inspector, Drive and local files, QLab
    export. **Done; Google sign-in untested with a real Google project.**
 4. More targets. Candidates: ETC Eos (ASCII/CSV import, OSC; testable on
-   Windows with Eos Nomad), USITT ASCII, grandMA3, QLC+, Show Cue Systems
+   Windows with Eos Nomad), USITT ASCII, grandMA3, Show Cue Systems
    (XML, Windows), Linux Show Player (JSON), and paperwork (CSV, PDF/HTML
    cue sheets).
 

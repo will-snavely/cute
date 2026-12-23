@@ -1,4 +1,4 @@
-"""Command line interface: ``cute validate``, ``cute convert``, ``cute schema``."""
+"""Command line interface: ``cute validate``, ``cute convert``, ``cute export``, ``cute schema``, ..."""
 
 from __future__ import annotations
 
@@ -68,12 +68,49 @@ def cmd_convert(args: argparse.Namespace) -> int:
     return 0
 
 
+def _export_qlc(show: Show, args: argparse.Namespace) -> int:
+    import os
+
+    from cute.export.qlc import to_qlc
+
+    source = Path(args.input).resolve().parent
+    if args.output in (None, "-"):
+        out = source / f"{Path(args.input).stem}.qxw"
+    else:
+        out = Path(args.output)
+    archive = out.suffix.lower() == ".zip"
+    folder = out.resolve().parent
+    prefix = os.path.relpath(source, folder).replace(os.sep, "/")
+    result = to_qlc(show, out.stem, "" if prefix == "." else prefix)
+    folder.mkdir(parents=True, exist_ok=True)
+    if archive:
+        out.write_bytes(result.zip())
+        print(f"wrote {out} ({', '.join(f.name for f in result.files)}; {result.cue_count} cues)", file=sys.stderr)
+    else:
+        for f in result.files:
+            (folder / f.name).write_text(f.text, encoding="utf-8")
+            print(f"wrote {folder / f.name}", file=sys.stderr)
+        print(f"({result.cue_count} cues)", file=sys.stderr)
+    for line in result.setup_sheet:
+        print(line, file=sys.stderr)
+    for warning in result.warnings:
+        print(f"warning: {warning}", file=sys.stderr)
+    return 0
+
+
 def cmd_export(args: argparse.Namespace) -> int:
     from cute.export.qlab import to_applescript
 
     show = _load(args.input)
     if show is None:
         return 1
+    if args.target == "qlc":
+        if args.media_root is not None or args.media_folder is not None:
+            print("--media-root and --media-folder are for qlab; QLC+ media paths are relative to the workspace", file=sys.stderr)
+            return 2
+        return _export_qlc(show, args)
+    if args.output is None:
+        args.output = "-"
     if args.media_folder is not None:
         root, relative_to = args.media_folder or None, "media"
     else:
@@ -181,9 +218,20 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(func=cmd_convert)
 
     p = sub.add_parser("export", help="export a show for another tool")
-    p.add_argument("target", choices=["qlab"], help="qlab: an AppleScript that builds the cues in QLab 5")
+    p.add_argument(
+        "target",
+        choices=["qlab", "qlc"],
+        help="qlab: an AppleScript that builds the cues in QLab 5; "
+        "qlc: a QLC+ 4 workspace (.qxw) and the fixture definitions it needs",
+    )
     p.add_argument("input")
-    p.add_argument("-o", "--output", default="-", help="output file, or - for standard output (default)")
+    p.add_argument(
+        "-o",
+        "--output",
+        help="qlab: output file, or - for standard output (default). "
+        "qlc: the workspace file (default: next to the show, named after it); "
+        "fixture definitions go beside it. A .zip name writes everything into one archive.",
+    )
     where = p.add_mutually_exclusive_group()
     where.add_argument(
         "--media-root",

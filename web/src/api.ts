@@ -4,7 +4,7 @@
 // - "pyodide": the same Python code running in the browser, for the hosted
 //   static app (GitHub Pages). Chosen at build time with VITE_BACKEND=pyodide.
 
-import type { ApiIssue, CheckResult, ExportResult, GoogleConfig, JsonSchema, Show } from "./types";
+import type { ApiIssue, CheckResult, ExportResult, GoogleConfig, JsonSchema, QlcExportResult, Show } from "./types";
 
 export type Format = "yaml" | "json";
 type RelativeTo = "show" | "media";
@@ -16,6 +16,7 @@ interface Backend {
   parse(text: string, format: Format): Promise<CheckResult>;
   format(show: Show, format: Format): Promise<{ text: string; valid: boolean }>;
   exportQLab(show: Show, mediaRoot: string | null, relativeTo: RelativeTo): Promise<ExportResult | CheckResult>;
+  exportQLC(show: Show): Promise<QlcExportResult | CheckResult>;
 }
 
 async function request<T>(path: string, body?: unknown): Promise<T> {
@@ -37,6 +38,7 @@ const serverBackend: Backend = {
   parse: (text, format) => request("/api/parse", { text, format }),
   format: (show, format) => request("/api/format", { show, format }),
   exportQLab: (show, media_root, relative_to) => request("/api/export/qlab", { show, media_root, relative_to }),
+  exportQLC: (show) => request("/api/export/qlc", { show }),
 };
 
 function googleFromEnv(): GoogleConfig | null {
@@ -75,6 +77,7 @@ function pyodideBackend(): Backend {
     parse: (text, format) => run("parse", { text, format }),
     format: (show, format) => run("format", { show, format }),
     exportQLab: (show, media_root, relative_to) => run("export_qlab", { show, media_root, relative_to }),
+    exportQLC: (show) => run("export_qlc", { show }),
   };
 }
 
@@ -97,6 +100,11 @@ export const api = {
   ): Promise<{ result: ExportResult } | { problems: ApiIssue[] }> {
     const result = await get().exportQLab(show, mediaRoot, relativeTo);
     return "script" in result ? { result } : { problems: result.errors };
+  },
+  /** The zipped workspace, or the show's problems if it can't be exported yet. */
+  async exportQLC(show: Show): Promise<{ result: QlcExportResult } | { problems: ApiIssue[] }> {
+    const result = await get().exportQLC(show);
+    return "archive" in result ? { result } : { problems: result.errors };
   },
 };
 

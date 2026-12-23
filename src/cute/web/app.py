@@ -27,7 +27,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from cute.web import service
-from cute.web.service import CheckResult, ExportResult, Format, FormatResult, RelativeTo
+from cute.web.service import CheckResult, ExportResult, Format, FormatResult, QlcExportResult, RelativeTo
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -95,6 +95,14 @@ def create_app(static_dir: Path | None = STATIC_DIR) -> FastAPI:
     def export_qlab(request: ExportRequest) -> ExportResult | JSONResponse:
         """An AppleScript that builds the show in QLab 5."""
         result = service.export_qlab(request.show, request.media_root, request.relative_to)
+        if isinstance(result, CheckResult):
+            return JSONResponse(status_code=422, content=result.model_dump())
+        return result
+
+    @app.post("/api/export/qlc", response_model=None)
+    def export_qlc(request: ShowRequest) -> QlcExportResult | JSONResponse:
+        """A QLC+ workspace and its fixture definitions, as a base64 zip."""
+        result = service.export_qlc(request.show)
         if isinstance(result, CheckResult):
             return JSONResponse(status_code=422, content=result.model_dump())
         return result

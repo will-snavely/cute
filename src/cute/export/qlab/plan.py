@@ -24,6 +24,7 @@ import posixpath
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from cute.export.notes import ExportNote
 from cute.media import probe_channels
 from cute.model import (
     AudioDevice,
@@ -177,17 +178,7 @@ QLAB_COLORS = (
 """QLab 5's cue color names (OSC dictionary, colorName). QLab takes no RGB colors."""
 
 
-@dataclass(frozen=True)
-class PlanWarning:
-    """Something the export couldn't carry over, and the cue it's about, if any."""
-
-    message: str
-    cue_id: str | None = None
-    cue: str | None = None
-    """The cue, named for messages: 'cue 12 "Rain"'."""
-
-    def __str__(self) -> str:
-        return f"{self.cue}: {self.message}" if self.cue else self.message
+PlanWarning = ExportNote
 
 
 @dataclass

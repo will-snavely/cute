@@ -1,8 +1,11 @@
 """The web service's JSON entry point, as the browser (Pyodide) calls it."""
 
+import base64
+import io
 import json
 import subprocess
 import sys
+import zipfile
 
 from cute.web import service
 
@@ -25,6 +28,19 @@ def test_call_export():
     bad = {**SHOW, "cue_lists": [{"id": "main", "cues": [{"type": "stop", "id": "s", "target": "x"}]}]}
     result = _call("export_qlab", show=bad)
     assert "script" not in result and result["errors"][0]["cue_id"] == "s"
+
+
+def test_call_export_qlc():
+    lit = {**SHOW, "rig": {"fixtures": [{"id": "a", "type": "rgb", "address": 1}]},
+           "cue_lists": [{"id": "main", "cues": [{"type": "light", "id": "l", "levels": {"a": 100}, "pre_wait": 1}]}]}
+    result = _call("export_qlc", show=lit)
+    assert result["filename"] == "T (QLC+).zip"
+    assert result["files"] == ["T.qxw", "cute-rgb.qxf"]
+    names = zipfile.ZipFile(io.BytesIO(base64.b64decode(result["archive"]))).namelist()
+    assert names == result["files"]
+    assert result["warnings"][0]["cue_id"] == "l"
+    bad = {**SHOW, "cue_lists": [{"id": "main", "cues": [{"type": "stop", "id": "s", "target": "x"}]}]}
+    assert "archive" not in _call("export_qlc", show=bad)
 
 
 def test_service_does_not_need_the_web_server():

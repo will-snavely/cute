@@ -52,6 +52,15 @@ export interface ExportResult {
   warnings: ApiIssue[];
 }
 
+export interface QlcExportResult {
+  filename: string;
+  /** A zip of the workspace and its fixture definitions, base64-encoded. */
+  archive: string;
+  files: string[];
+  setup_sheet: string[];
+  warnings: ApiIssue[];
+}
+
 export interface GoogleConfig {
   client_id: string;
   api_key: string;

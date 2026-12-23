@@ -23,7 +23,14 @@ cute schema -o schema/cute.schema.json  # JSON Schema for editors
 cute media fetch show.yaml               # download media from cues' sources (URLs, Google Drive)
 cute drive login                         # sign in to Google Drive (see below)
 cute export qlab show.yaml -o show.applescript   # script that builds the cues in QLab 5
+cute export qlc show.yaml                        # QLC+ 4 workspace (show.qxw) beside the show
 ```
+
+The QLC+ export writes `show.qxw` and a fixture definition (`cute-<type>.qxf`)
+for each fixture type the rig uses; QLC+ finds them beside the workspace,
+so keep them together. Open it and run the show from the Virtual Console's
+cue list (patch the universes to your DMX output first). `-o other/place.qxw`
+writes elsewhere, with media paths adjusted; `-o show.zip` zips it all.
 
 Run the exported script on the Mac in Script Editor, with an empty QLab 5
 workspace in front. It asks for the show folder so it can find the media

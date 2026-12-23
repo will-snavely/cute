@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { api } from "../api";
-import { download } from "../files";
-import type { ApiIssue, ExportResult, Show } from "../types";
+import { download, fromBase64 } from "../files";
+import type { ApiIssue, ExportResult, QlcExportResult, Show } from "../types";
 import { IssueLine } from "./IssueLine";
 
 type Where = "ask" | "show" | "media";
+type Target = "qlab" | "qlc";
+
+const TARGET_KEY = "cute.exportTarget";
 
 interface Props {
   show: Show;
@@ -16,23 +19,44 @@ interface Props {
 }
 
 export function ExportDialog({ show, labels, onGoTo, onClose }: Props) {
+  const [target, setTargetState] = useState<Target>(() =>
+    localStorage.getItem(TARGET_KEY) === "qlc" ? "qlc" : "qlab",
+  );
   const [where, setWhere] = useState<Where>("ask");
   const [path, setPath] = useState("");
-  const [result, setResult] = useState<ExportResult | null>(null);
+  const [qlab, setQlab] = useState<ExportResult | null>(null);
+  const [qlc, setQlc] = useState<QlcExportResult | null>(null);
   const [problems, setProblems] = useState<ApiIssue[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const run = async () => {
-    setBusy(true);
+  const clear = () => {
     setError(null);
     setProblems([]);
-    setResult(null);
+    setQlab(null);
+    setQlc(null);
+  };
+
+  const setTarget = (t: Target) => {
+    setTargetState(t);
+    localStorage.setItem(TARGET_KEY, t);
+    clear();
+  };
+
+  const run = async () => {
+    setBusy(true);
+    clear();
     try {
-      const mediaRoot = where === "ask" || !path.trim() ? null : path.trim();
-      const outcome = await api.exportQLab(show, mediaRoot, where === "media" ? "media" : "show");
-      if ("result" in outcome) setResult(outcome.result);
-      else setProblems(outcome.problems);
+      if (target === "qlab") {
+        const mediaRoot = where === "ask" || !path.trim() ? null : path.trim();
+        const outcome = await api.exportQLab(show, mediaRoot, where === "media" ? "media" : "show");
+        if ("result" in outcome) setQlab(outcome.result);
+        else setProblems(outcome.problems);
+      } else {
+        const outcome = await api.exportQLC(show);
+        if ("result" in outcome) setQlc(outcome.result);
+        else setProblems(outcome.problems);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -40,49 +64,75 @@ export function ExportDialog({ show, labels, onGoTo, onClose }: Props) {
     }
   };
 
+  const result = qlab ?? qlc;
+  const toolName = target === "qlab" ? "QLab" : "QLC+";
+
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" role="dialog" aria-label="Export to QLab" onClick={(e) => e.stopPropagation()}>
+      <div className="modal" role="dialog" aria-label="Export" onClick={(e) => e.stopPropagation()}>
         <header>
-          <h2>Export to QLab 5</h2>
+          <h2>Export</h2>
           <button className="close" onClick={onClose} aria-label="Close">
             ×
           </button>
         </header>
-        <p className="muted">
-          Makes an AppleScript that builds the cues in an open QLab 5 workspace. Run it in Script Editor on the
-          show Mac. Fetch the media there first with <code>cute media fetch</code>.
-        </p>
-        <fieldset>
-          <legend>Where the media is on the Mac</legend>
+        <fieldset className="export-target">
+          <legend>Export for</legend>
           <label>
-            <input type="radio" checked={where === "ask"} onChange={() => setWhere("ask")} /> Ask when the script runs
+            <input type="radio" checked={target === "qlab"} onChange={() => setTarget("qlab")} /> QLab 5
           </label>
           <label>
-            <input type="radio" checked={where === "show"} onChange={() => setWhere("show")} /> The show folder (paths as
-            the show gives them)
+            <input type="radio" checked={target === "qlc"} onChange={() => setTarget("qlc")} /> QLC+ 4
           </label>
-          <label>
-            <input type="radio" checked={where === "media"} onChange={() => setWhere("media")} /> The media folder
-            itself (the show's media_dir)
-          </label>
-          {where !== "ask" && (
-            <input
-              type="text"
-              className="path"
-              placeholder={where === "show" ? "/Users/me/Shows/My Show" : "/Users/me/Shows/My Show/media"}
-              value={path}
-              onChange={(e) => setPath(e.target.value)}
-            />
-          )}
         </fieldset>
+        {target === "qlab" ? (
+          <>
+            <p className="muted">
+              Makes an AppleScript that builds the cues in an open QLab 5 workspace. Run it in Script Editor on the
+              show Mac. Fetch the media there first with <code>cute media fetch</code>.
+            </p>
+            <fieldset>
+              <legend>Where the media is on the Mac</legend>
+              <label>
+                <input type="radio" checked={where === "ask"} onChange={() => setWhere("ask")} /> Ask when the script
+                runs
+              </label>
+              <label>
+                <input type="radio" checked={where === "show"} onChange={() => setWhere("show")} /> The show folder
+                (paths as the show gives them)
+              </label>
+              <label>
+                <input type="radio" checked={where === "media"} onChange={() => setWhere("media")} /> The media folder
+                itself (the show's media_dir)
+              </label>
+              {where !== "ask" && (
+                <input
+                  type="text"
+                  className="path"
+                  placeholder={where === "show" ? "/Users/me/Shows/My Show" : "/Users/me/Shows/My Show/media"}
+                  value={path}
+                  onChange={(e) => setPath(e.target.value)}
+                />
+              )}
+            </fieldset>
+          </>
+        ) : (
+          <p className="muted">
+            Makes a QLC+ workspace: the rig's fixtures and patch, a scene for each light cue, and a cue list in the
+            Virtual Console for each list. Audio and video cues become buttons. Unzip it into the show folder, next
+            to the show file, so media paths work, and keep the fixture definitions beside the workspace.
+          </p>
+        )}
         <div className="actions">
           <button className="primary" onClick={run} disabled={busy}>
             {busy ? "Exporting…" : result ? "Export again" : "Export"}
           </button>
-          {result && (
-            <button onClick={() => download(result.filename, result.script, "text/plain")}>
-              Download {result.filename}
+          {qlab && (
+            <button onClick={() => download(qlab.filename, qlab.script, "text/plain")}>Download {qlab.filename}</button>
+          )}
+          {qlc && (
+            <button onClick={() => download(qlc.filename, fromBase64(qlc.archive), "application/zip")}>
+              Download {qlc.filename}
             </button>
           )}
         </div>
@@ -117,14 +167,28 @@ export function ExportDialog({ show, labels, onGoTo, onClose }: Props) {
             )}
             {result.setup_sheet.length > 0 && (
               <section>
-                <h3>Set up in QLab by hand</h3>
+                <h3>Set up in {toolName} by hand</h3>
                 <pre>{result.setup_sheet.join("\n")}</pre>
               </section>
             )}
-            <section>
-              <h3>Script</h3>
-              <pre className="script">{result.script}</pre>
-            </section>
+            {qlab && (
+              <section>
+                <h3>Script</h3>
+                <pre className="script">{qlab.script}</pre>
+              </section>
+            )}
+            {qlc && (
+              <section>
+                <h3>In the zip</h3>
+                <ul className="file-list">
+                  {qlc.files.map((name) => (
+                    <li key={name}>
+                      <code>{name}</code>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
         )}
       </div>
