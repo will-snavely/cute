@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, formatFor, inBrowser, type Format } from "./api";
 import { ContextMenu, type MenuItem } from "./components/ContextMenu";
+import { MenuBar, type Menu } from "./components/MenuBar";
 import { CueListView } from "./components/CueList";
 import { RigEditor } from "./components/RigEditor";
 import type { Rig } from "./lighting";
 import { ExportDialog } from "./components/ExportDialog";
 import { ObjectForm, type CueOption } from "./components/ObjectForm";
-import { Drive, mimeTypeFor } from "./drive";
+import { Drive, isMediaKind, mimeTypeFor, type DriveFile, type MediaKind } from "./drive";
 import { chooseFile, download, fileNameFor } from "./files";
 import { cueSchema, fieldsOf } from "./schema";
 import {
@@ -293,6 +294,14 @@ export function App() {
     }
   };
 
+  const pickMediaFromDrive = async (kind: MediaKind) => {
+    let picked = null as DriveFile | null;
+    await withDrive(async (d) => {
+      picked = await d.pickMedia(kind);
+    });
+    return picked;
+  };
+
   const openDrive = () =>
     withDrive(async (d) => {
       if (!confirmDiscard()) return;
@@ -498,6 +507,7 @@ export function App() {
     const cueIssues = errors.filter((e) => e.cue_id === selected.id);
     const cueWarnings = warnings.filter((e) => e.cue_id === selected.id);
     const known = new Set(Object.keys(model.properties));
+    const kind = selected.type;
     return (
       <>
         <h2>
@@ -517,6 +527,7 @@ export function App() {
             status: (file) => (mediaFolder ? fileStatus(mediaFolder, mediaPaths, mediaDir, file) : null),
             folderName: mediaFolder?.name,
             mediaDir: normalizeDir(mediaDir),
+            pickFromDrive: google && isMediaKind(kind) ? () => pickMediaFromDrive(kind) : undefined,
           }}
         />
       </>
@@ -525,10 +536,54 @@ export function App() {
 
   const otherIssues = [...errors, ...warnings];
 
+  const linkMedia = () => (mediaFolder ? setPanel({ kind: "show" }) : remembered ? reconnectFolder() : linkFolder());
+  const menus: Menu[] = [
+    {
+      label: "File",
+      items: [
+        { label: "New", onSelect: newFile },
+        { label: "Open file…", onSelect: openLocal },
+        ...(google ? [{ label: "Open from Drive…", onSelect: openDrive }] : []),
+        {
+          label: "Save",
+          onSelect: save,
+          shortcut: "Ctrl+S",
+          separator: true,
+          disabled: source?.kind === "drive" && !dirty,
+        },
+        ...(google ? [{ label: "Save to Drive…", onSelect: saveDriveAs }] : []),
+        { label: "Download YAML", onSelect: () => downloadFile("yaml") },
+        { label: "Download JSON", onSelect: () => downloadFile("json") },
+        { label: "Export…", onSelect: () => setExporting(true), separator: true },
+      ],
+    },
+    {
+      label: "Edit",
+      items: selectedId
+        ? menuItems(selectedId)
+        : [{ label: "Select a cue to edit it", onSelect: () => {}, disabled: true }],
+    },
+    {
+      label: "Show",
+      items: [
+        { label: "Show settings", onSelect: () => setPanel({ kind: "show" }) },
+        { label: "Rig…", onSelect: () => setPanel({ kind: "rig" }) },
+        {
+          label: mediaFolder ? "Media folder settings" : remembered ? `Reconnect media folder ${remembered.name}` : "Link media folder…",
+          onSelect: linkMedia,
+        },
+        { label: "New cue list", onSelect: addList, separator: true },
+        { label: "Cue list settings", onSelect: () => setPanel({ kind: "list" }) },
+        { label: "Delete this list", onSelect: removeList, disabled: show.cue_lists.length <= 1, danger: true },
+      ],
+    },
+  ];
+
   return (
     <div className="app">
       <header className="topbar">
         <h1>cute</h1>
+        <MenuBar menus={menus} />
         <input
           className="title"
           value={show.title ?? ""}
@@ -540,37 +595,30 @@ export function App() {
           {source ? (source.kind === "drive" ? `Drive: ${source.name}` : source.name) : "not saved"}
           {dirty && <span className="dirty" title="Unsaved changes"> ●</span>}
         </span>
-        <nav className="file-actions">
-          <button onClick={newFile}>New</button>
-          <button onClick={openLocal}>Open file…</button>
-          <button onClick={() => downloadFile("yaml")}>Download YAML</button>
-          {google && (
-            <>
-              <button onClick={openDrive}>Open from Drive…</button>
-              <button onClick={saveDriveAs}>Save to Drive…</button>
-              {source?.kind === "drive" && (
-                <button className="primary" onClick={save} disabled={!dirty}>
-                  Save
-                </button>
-              )}
-              {signedIn ? (
-                <button
-                  onClick={() => {
-                    drive.current?.signOut();
-                    setSignedIn(false);
-                  }}
-                >
-                  Sign out
-                </button>
-              ) : (
-                <button onClick={() => withDrive((d) => d.signIn())}>Sign in with Google</button>
-              )}
-            </>
+        <div className="topbar-right">
+          {source?.kind === "drive" && dirty && (
+            <button className="primary" onClick={save} title="Save to Google Drive (Ctrl+S)">
+              Save
+            </button>
           )}
-          <button className="primary" onClick={() => setExporting(true)}>
-            Export…
-          </button>
-        </nav>
+          {google &&
+            (signedIn ? (
+              <button
+                className="account"
+                title="Signed in to Google Drive. Click to sign out."
+                onClick={() => {
+                  drive.current?.signOut();
+                  setSignedIn(false);
+                }}
+              >
+                Drive ✓ · Sign out
+              </button>
+            ) : (
+              <button className="account" onClick={() => withDrive((d) => d.signIn())}>
+                Sign in with Google
+              </button>
+            ))}
+        </div>
       </header>
 
       {message && (
@@ -605,7 +653,7 @@ export function App() {
             </button>
             <button
               className="media-chip"
-              onClick={() => (mediaFolder ? setPanel({ kind: "show" }) : remembered ? reconnectFolder() : linkFolder())}
+              onClick={linkMedia}
               title={
                 mediaFolder
                   ? `Linked to the show's media folder “${normalizeDir(mediaDir) || "."}”. Click for settings.`

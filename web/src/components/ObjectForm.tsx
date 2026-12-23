@@ -4,6 +4,7 @@ import { parseInput, type Field, type FieldKind } from "../schema";
 import type { FileStatus } from "../media";
 import { ColorInput } from "./ColorInput";
 import { LevelsEditor } from "./LevelsEditor";
+import { SourceInput, type PickedFile } from "./SourceInput";
 import type { Rig } from "../lighting";
 import type { ApiIssue } from "../types";
 
@@ -19,6 +20,8 @@ export interface MediaField {
   status: (file: string) => FileStatus | null;
   folderName?: string;
   mediaDir: string;
+  /** For `source`: choose a Google Drive file. Absent when Drive isn't set up. */
+  pickFromDrive?: () => Promise<PickedFile | null>;
 }
 
 interface Props {
@@ -44,7 +47,7 @@ export function ObjectForm({ fields, value, onChange, issues = [], cueOptions = 
       {fields.map((field) => {
         const fieldIssues = issues.filter((i) => i.field === field.key);
         // Controls made of several buttons can't sit in a <label>: a click on the label would press the first one.
-        const Wrapper = field.kind.kind === "color" || field.kind.kind === "levels" ? "div" : "label";
+        const Wrapper = ["color", "levels", "source"].includes(field.kind.kind) ? "div" : "label";
         return (
           <Wrapper
             key={field.key}
@@ -133,6 +136,8 @@ function FieldInput({ field, value, onChange, cueOptions, media, lighting }: Inp
       return <YamlInput value={value} onChange={onChange} />;
     case "color":
       return <ColorInput value={value} onChange={onChange} />;
+    case "source":
+      return <SourceInput value={value} onChange={onChange} pickFromDrive={media?.pickFromDrive} />;
     case "levels":
       return <LevelsEditor value={value} rig={lighting?.rig ?? {}} onChange={onChange} onEditRig={lighting?.editRig} />;
     case "file": {

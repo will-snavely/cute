@@ -245,6 +245,12 @@ Media cues (audio now, video later) share `file`, `source` and `sha256`:
     is uploaded.
   - `tree.ts`: pure cue-tree operations (insert, move, indent into the
     group above, outdent, flatten, `moveTo` for drag and drop).
+  - Top bar: a menu bar (`MenuBar.tsx`, built on `ContextMenu`): **File**
+    (new, open file / from Drive, save Ctrl+S, save to Drive, download
+    YAML / JSON, export), **Edit** (the selected cue's right-click actions),
+    **Show** (show settings, rig, media folder, new list, list settings,
+    delete list). Then the title and save status; on the right, Save when
+    a Drive file has unsaved changes, and the Google sign-in.
   - Layout: the tab row holds show-wide things (lists, media folder, show
     settings); below it the Add row, then a row for the selected cue (move
     up/down, into/out of a group, delete), each disabled when it would do
@@ -264,14 +270,20 @@ Media cues (audio now, video later) share `file`, `source` and `sha256`:
   - `schema.ts`: inspector fields from the JSON Schema: text, number,
     "flex" (number or unit string like `5s`, `-inf`), checkbox, enum
     dropdown, a cue picker for `target`, and YAML text for structured
-    values (outputs, triggers, sources, audio and video setup).
+    values (outputs, triggers, audio and video setup).
+  - A media cue's `source` (`SourceInput.tsx`): a URL box with **From
+    Drive…**, which opens Google's picker filtered to the cue's kind
+    (audio/video/image MIME types; the picker takes no wildcards) with an
+    "All files" tab, and stores `{google_drive_file: id, name}`. A Drive
+    source shows by name with Change… / Remove; folder sources stay YAML.
+    Picking a file is also what grants the app (`drive.file`) access to it.
   - `drive.ts`: Google Identity Services token client (token kept in page
-    memory only), Google Picker for opening files and choosing a save
+    memory only), Google Picker for opening files, media and a save
     folder, Drive REST for read, update and multipart create.
   - Cue list tabs (click the active tab for list settings), a show settings
     panel, a problems panel that jumps to the cue, and an export dialog.
-- Not yet: drag and drop, undo, richer editors for outputs/triggers/sources,
-  picking Drive media for a cue, a "show package" download.
+- Not yet: undo, richer editors for outputs/triggers, a "show package"
+  download.
 
 ## QLab 5: what scripting allows
 

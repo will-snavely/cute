@@ -101,6 +101,12 @@ beforeEach(() => {
   );
 });
 
+/** Choose an item from the menu bar, e.g. File > Export…. */
+function openMenu(menu: string, item: string) {
+  fireEvent.click(screen.getByRole("menuitem", { name: menu }));
+  fireEvent.click(screen.getByRole("menuitem", { name: item }));
+}
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -271,7 +277,7 @@ describe("App", () => {
     fireEvent.click(screen.getByLabelText(/Number new cues/)); // the second cue gets no number
     fireEvent.click(screen.getByRole("button", { name: "memo" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Export…" }));
+    openMenu("File", "Export…");
     fireEvent.click(screen.getByRole("radio", { name: "QLab 5" }));
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
     await screen.findByText(/Fix these 2 problems/);
@@ -287,6 +293,41 @@ describe("App", () => {
     await act(async () => {});
   });
 
+  it("has File, Edit and Show menus", async () => {
+    localStorage.clear();
+    render(<App />);
+    await screen.findByText(/No cues yet/);
+    const bar = screen.getByRole("menubar", { name: "Main menu" });
+    expect([...bar.querySelectorAll(":scope > button")].map((b) => b.textContent)).toEqual(["File", "Edit", "Show"]);
+
+    // File: the file actions, with the save shortcut shown.
+    fireEvent.click(screen.getByRole("menuitem", { name: "File" }));
+    const file = screen.getByRole("menu", { name: "File" });
+    expect([...file.querySelectorAll(".menu-label")].map((s) => s.textContent)).toEqual([
+      "New", "Open file…", "Save", "Download YAML", "Download JSON", "Export…",
+    ]);
+    expect(file.textContent).toContain("Ctrl+S");
+
+    // While one menu is open, pointing at another title switches to it.
+    fireEvent.mouseEnter(screen.getByRole("menuitem", { name: "Edit" }));
+    expect(screen.queryByRole("menu", { name: "File" })).toBeNull();
+    expect((screen.getByRole("menuitem", { name: "Select a cue to edit it" }) as HTMLButtonElement).disabled).toBe(true);
+    // Clicking the open title closes it.
+    fireEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
+    expect(screen.queryByRole("menu")).toBeNull();
+
+    // Edit acts on the selected cue.
+    fireEvent.click(screen.getByRole("button", { name: "memo" }));
+    openMenu("Edit", "Delete");
+    expect(await screen.findByText(/No cues yet/)).toBeTruthy();
+
+    // Show: opens the rig and the show settings.
+    openMenu("Show", "Rig…");
+    expect(screen.getByRole("heading", { name: /Rig/ })).toBeTruthy();
+    expect((screen.getByRole("menuitem", { name: "Show" }) as HTMLElement).getAttribute("aria-expanded")).toBe("false");
+    await act(async () => {});
+  });
+
   it("exports for QLC+ as a zip, and remembers the choice", async () => {
     localStorage.clear();
     const created: Blob[] = [];
@@ -295,7 +336,7 @@ describe("App", () => {
     await screen.findByText(/No cues yet/);
     fireEvent.click(screen.getByRole("button", { name: "memo" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Export…" }));
+    openMenu("File", "Export…");
     fireEvent.click(screen.getByRole("radio", { name: "QLC+ 4" }));
     expect(screen.getByRole("dialog").textContent).toContain("Unzip it into the show folder");
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
@@ -309,7 +350,7 @@ describe("App", () => {
     expect(created[0].size).toBe("PK fake zip".length);
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    fireEvent.click(screen.getByRole("button", { name: "Export…" }));
+    openMenu("File", "Export…");
     expect((screen.getByRole("radio", { name: "QLC+ 4" }) as HTMLInputElement).checked).toBe(true);
     await act(async () => {});
   });

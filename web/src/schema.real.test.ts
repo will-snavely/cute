@@ -21,7 +21,7 @@ describe("real schema", () => {
       number: "text",
       name: "text",
       file: "file",
-      source: "yaml",
+      source: "source",
       continue: "enum",
       pre_wait: "flex",
       level: "flex",

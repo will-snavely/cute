@@ -61,7 +61,11 @@ code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fo
 .topbar .title:hover { border-color: var(--line); }
 .file-status { color: var(--muted); font-size: 0.9em; white-space: nowrap; }
 .dirty { color: var(--warning); }
-.file-actions { margin-left: auto; display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.topbar-right { margin-left: auto; display: flex; gap: 0.35rem; align-items: center; }
+.topbar .account { font-size: 0.9em; }
+.menubar { display: flex; gap: 0.1rem; }
+.menubar > button { border: none; background: transparent; padding: 0.3rem 0.6rem; border-radius: 4px; }
+.menubar > button:hover, .menubar > button.open, .menubar > button:focus-visible { background: var(--panel-2); outline: none; }
 
 .message { padding: 0.4rem 0.75rem; background: #203a2b; cursor: pointer; }
 .message.error { background: #45232a; }
@@ -91,6 +95,9 @@ code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fo
 .context-menu button.separated { margin-top: 0.5rem; position: relative; }
 .context-menu button.separated::before { content: ""; position: absolute; left: 0.3rem; right: 0.3rem; top: -0.25rem; border-top: 1px solid var(--line); }
 .context-menu button.danger { color: var(--error); }
+.context-menu button { display: flex; gap: 1.5rem; }
+.context-menu .menu-label { flex: 1; }
+.context-menu .shortcut { color: var(--muted); }
 .button-group { display: inline-flex; }
 .button-group button { border-radius: 0; }
 .button-group button + button { margin-left: -1px; }
@@ -152,6 +159,11 @@ table.cues { width: 100%; border-collapse: collapse; }
 
 .file-input { display: flex; gap: 0.3rem; }
 .file-input input { flex: 1; }
+.source-drive { display: flex; gap: 0.3rem; align-items: center; }
+.source-chip {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 0.25rem 0.5rem; border: 1px solid var(--line); border-radius: 4px;
+}
 .field-note { font-size: 0.85em; }
 .field-note.ok { color: var(--ok); }
 .field-note.warning { color: var(--warning); }

@@ -12,6 +12,7 @@ export type FieldKind =
   | { kind: "file" } // a media path relative to the show file
   | { kind: "color" } // a cue color: a QLab color name or #rrggbb
   | { kind: "levels" } // a light cue's levels, edited against the rig
+  | { kind: "source" } // where a media cue's file is downloaded from: a URL or a Drive file
   | { kind: "yaml" }; // anything structured: edited as YAML text
 
 export interface Field {
@@ -60,6 +61,7 @@ export function fieldKind(key: string, schema: JsonSchema, root: JsonSchema): Fi
   if (key === "file") return { kind: "file" };
   if (key === "color") return { kind: "color" };
   if (key === "levels") return { kind: "levels" };
+  if (key === "source") return { kind: "source" };
   const s = nonNull(schema, root);
   if (Array.isArray(s.enum)) return { kind: "enum", options: s.enum };
   const types = scalarTypes(s);

@@ -7,6 +7,8 @@ export interface MenuItem {
   danger?: boolean;
   /** Draw a line above this item. */
   separator?: boolean;
+  /** A keyboard shortcut to show beside the label, e.g. "Ctrl+S". */
+  shortcut?: string;
 }
 
 interface Props {
@@ -15,10 +17,14 @@ interface Props {
   label: string;
   items: MenuItem[];
   onClose: () => void;
+  /** Clicks on this element don't close the menu (the menu bar button that opened it handles them). */
+  anchor?: HTMLElement | null;
+  /** Left/Right arrows: move to the menu beside this one (in a menu bar). */
+  onSideways?: (step: -1 | 1) => void;
 }
 
-/** A menu at a point (a right click), closed by Escape, a click elsewhere, scrolling or resizing. */
-export function ContextMenu({ x, y, label, items, onClose }: Props) {
+/** A menu at a point (a right click, or under a menu bar button), closed by Escape, a click elsewhere, scrolling or resizing. */
+export function ContextMenu({ x, y, label, items, onClose, anchor, onSideways }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ left: x, top: y });
 
@@ -36,7 +42,8 @@ export function ContextMenu({ x, y, label, items, onClose }: Props) {
   useEffect(() => {
     ref.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
     const outside = (e: Event) => {
-      if (!ref.current?.contains(e.target as Node)) onClose();
+      const target = e.target as Node;
+      if (!ref.current?.contains(target) && !anchor?.contains(target)) onClose();
     };
     const close = () => onClose();
     document.addEventListener("mousedown", outside, true);
@@ -51,12 +58,18 @@ export function ContextMenu({ x, y, label, items, onClose }: Props) {
       window.removeEventListener("blur", close);
       document.removeEventListener("scroll", close, true);
     };
-  }, [onClose]);
+  }, [onClose, anchor]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "Escape" || e.key === "Tab") {
       e.preventDefault();
       onClose();
+      anchor?.focus();
+      return;
+    }
+    if (onSideways && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      e.preventDefault();
+      onSideways(e.key === "ArrowLeft" ? -1 : 1);
       return;
     }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -89,7 +102,8 @@ export function ContextMenu({ x, y, label, items, onClose }: Props) {
             item.onSelect();
           }}
         >
-          {item.label}
+          <span className="menu-label">{item.label}</span>
+          {item.shortcut && <span className="shortcut">{item.shortcut}</span>}
         </button>
       ))}
     </div>

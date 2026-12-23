@@ -8,3 +8,6 @@ src/cute/web/static/
 web/node_modules/
 web/dist/
 web/public/py/
+# Local settings, e.g. VITE_GOOGLE_* for trying Drive sign-in in development
+.env.local
+.env.*.local

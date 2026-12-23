@@ -25,6 +25,28 @@ export interface DriveFile {
   parent?: string;
 }
 
+export type MediaKind = "audio" | "video" | "image";
+
+/** What the picker lists for each kind of cue. (The picker matches exact MIME types, no wildcards.) */
+const MEDIA_TYPES: Record<MediaKind, string[]> = {
+  audio: [
+    "audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave", "audio/mpeg", "audio/mp3", "audio/aiff",
+    "audio/x-aiff", "audio/flac", "audio/x-flac", "audio/ogg", "audio/mp4", "audio/x-m4a", "audio/aac",
+    "audio/x-caf",
+  ],
+  video: [
+    "video/mp4", "video/quicktime", "video/x-msvideo", "video/webm", "video/x-matroska", "video/mpeg",
+    "video/x-m4v",
+  ],
+  image: ["image/png", "image/jpeg", "image/gif", "image/tiff", "image/bmp", "image/webp", "image/heic"],
+};
+
+export function isMediaKind(type: string): type is MediaKind {
+  return type in MEDIA_TYPES;
+}
+
+const MEDIA_LABELS: Record<MediaKind, string> = { audio: "Audio", video: "Video", image: "Images" };
+
 const scripts = new Map<string, Promise<void>>();
 
 function loadScript(src: string): Promise<void> {
@@ -138,6 +160,30 @@ export class Drive {
         .setMimeTypes("application/x-yaml,text/yaml,application/yaml,application/json,text/plain,application/octet-stream")
         .setMode(google.picker.DocsViewMode.LIST);
       return new google.picker.PickerBuilder().addView(view).setTitle("Open a show");
+    });
+    return doc ? { id: doc.id, name: doc.name, parent: doc.parentId } : null;
+  }
+
+  /**
+   * Let the user choose a media file for a cue: audio, video or image files
+   * first, with every file in a second tab. Picking it also gives the app
+   * (drive.file) access to that file.
+   */
+  async pickMedia(kind: MediaKind): Promise<DriveFile | null> {
+    const doc = await this.picker((google) => {
+      const media = new google.picker.DocsView(google.picker.ViewId.DOCS)
+        .setMimeTypes(MEDIA_TYPES[kind].join(","))
+        .setIncludeFolders(true)
+        .setMode(google.picker.DocsViewMode.LIST)
+        .setLabel(MEDIA_LABELS[kind]);
+      const all = new google.picker.DocsView(google.picker.ViewId.DOCS)
+        .setIncludeFolders(true)
+        .setMode(google.picker.DocsViewMode.LIST)
+        .setLabel("All files");
+      return new google.picker.PickerBuilder()
+        .addView(media)
+        .addView(all)
+        .setTitle(`Choose ${kind === "image" ? "an image" : `the ${kind} file`}`);
     });
     return doc ? { id: doc.id, name: doc.name, parent: doc.parentId } : null;
   }
