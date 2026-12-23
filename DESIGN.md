@@ -251,6 +251,13 @@ Media cues (audio now, video later) share `file`, `source` and `sha256`:
     **Show** (show settings, rig, media folder, new list, list settings,
     delete list). Then the title and save status; on the right, Save when
     a Drive file has unsaved changes, and the Google sign-in.
+  - Side pane (`SidePane.tsx`): one width whatever it shows (cue, list,
+    show settings, rig), 440px by default. Drag its left edge to resize
+    (280px up to leaving the cue list 360px), arrow keys on the focused
+    edge, double-click to reset; » collapses it to a strip that is one
+    big button to bring it back. Width and collapsed are remembered
+    (localStorage). Choosing settings or the rig opens a collapsed pane;
+    selecting a cue doesn't.
   - Layout: the tab row holds show-wide things (lists, media folder, show
     settings); below it the Add row, then a row for the selected cue (move
     up/down, into/out of a group, delete), each disabled when it would do

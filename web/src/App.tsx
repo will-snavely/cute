@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, formatFor, inBrowser, type Format } from "./api";
 import { ContextMenu, type MenuItem } from "./components/ContextMenu";
 import { MenuBar, type Menu } from "./components/MenuBar";
+import { SidePane, useSidePane } from "./components/SidePane";
 import { CueListView } from "./components/CueList";
 import { RigEditor } from "./components/RigEditor";
 import type { Rig } from "./lighting";
@@ -65,7 +66,13 @@ export function App() {
   const [show, setShow] = useState<Show>(newShow);
   const [listIndex, setListIndex] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [panel, setPanel] = useState<Panel>({ kind: "cue" });
+  const [panel, setPanelState] = useState<Panel>({ kind: "cue" });
+  const side = useSidePane();
+  /** Show something in the side pane; asking for settings or the rig also brings a collapsed pane back. */
+  const setPanel = (p: Panel) => {
+    setPanelState(p);
+    if (p.kind !== "cue" && side.collapsed) side.setCollapsed(false);
+  };
   const [source, setSource] = useState<Source | null>(null);
   const [dirty, setDirty] = useState(false);
   const [check, setCheck] = useState<CheckResult | null>(null);
@@ -627,7 +634,7 @@ export function App() {
         </div>
       )}
 
-      <main className={`workspace${panel.kind === "rig" ? " wide-inspector" : ""}`}>
+      <main className="workspace">
         <section className="list-pane">
           <div className="tabs" role="tablist">
             {show.cue_lists.map((l, i) => (
@@ -772,7 +779,14 @@ export function App() {
             )}
           </footer>
         </section>
-        <aside className="inspector">{inspector()}</aside>
+        <SidePane
+          width={side.width}
+          collapsed={side.collapsed}
+          onWidth={side.setWidth}
+          onCollapsed={side.setCollapsed}
+        >
+          {inspector()}
+        </SidePane>
       </main>
 
       {exporting && (

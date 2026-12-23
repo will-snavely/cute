@@ -70,8 +70,29 @@ code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fo
 .message { padding: 0.4rem 0.75rem; background: #203a2b; cursor: pointer; }
 .message.error { background: #45232a; }
 
-.workspace { flex: 1; display: grid; grid-template-columns: 1fr 24rem; min-height: 0; }
-.workspace.wide-inspector { grid-template-columns: 1fr minmax(24rem, 36rem); }
+.workspace { flex: 1; display: flex; min-height: 0; }
+.workspace > .list-pane { flex: 1; }
+.workspace > .inspector { flex: none; }
+/* The side pane's left edge: drag to resize. The collapse button sits on it. */
+.splitter {
+  flex: none; width: 7px; margin: 0 -3px; z-index: 2; position: relative;
+  cursor: col-resize; touch-action: none; outline: none;
+}
+.splitter::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 1px; background: transparent; }
+.splitter:hover::after, .splitter:focus-visible::after, .splitter.dragging::after { background: var(--accent); width: 2px; left: 2px; }
+.splitter.dragging { cursor: col-resize; }
+body:has(.splitter.dragging) { cursor: col-resize; user-select: none; }
+.side-toggle {
+  position: absolute; top: 50%; transform: translateY(-50%); left: -0.55rem; width: 1.1rem; height: 2.4rem; padding: 0;
+  font-size: 0.8rem; line-height: 1; color: var(--muted); border-radius: 4px; z-index: 3;
+}
+.side-toggle:hover { color: var(--text); }
+/* The collapsed pane: a strip that is one big "show it again" button. */
+.side-rail {
+  flex: none; width: 1.6rem; padding: 0; border: none; border-left: 1px solid var(--line); border-radius: 0;
+  background: var(--panel); color: var(--muted); font-size: 0.9rem;
+}
+.side-rail:hover:not(:disabled) { background: var(--panel-2); color: var(--text); border-color: var(--line); box-shadow: inset 2px 0 0 var(--accent); }
 
 .list-pane { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--line); }
 .tabs { display: flex; gap: 0.25rem; padding: 0.5rem 0.75rem 0; border-bottom: 1px solid var(--line); }

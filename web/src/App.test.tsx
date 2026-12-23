@@ -328,6 +328,27 @@ describe("App", () => {
     await act(async () => {});
   });
 
+  it("keeps the side pane one width, and brings it back from collapsed for the rig", async () => {
+    localStorage.clear();
+    render(<App />);
+    await screen.findByText(/No cues yet/);
+    const pane = () => document.querySelector("aside.inspector") as HTMLElement | null;
+    const width = pane()!.style.width;
+    openMenu("Show", "Rig…");
+    expect(pane()!.style.width).toBe(width);
+    openMenu("Show", "Show settings");
+    expect(pane()!.style.width).toBe(width);
+
+    fireEvent.click(screen.getByRole("button", { name: "Hide the side panel" }));
+    expect(pane()).toBeNull();
+    // Selecting a cue leaves it collapsed; asking for the rig opens it.
+    fireEvent.click(screen.getByRole("button", { name: "memo" }));
+    expect(pane()).toBeNull();
+    openMenu("Show", "Rig…");
+    expect(pane()).not.toBeNull();
+    await act(async () => {});
+  });
+
   it("exports for QLC+ as a zip, and remembers the choice", async () => {
     localStorage.clear();
     const created: Blob[] = [];
