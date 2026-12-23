@@ -285,7 +285,12 @@ export function App() {
 
   const downloadFile = async (format: Format) => {
     const { text } = await api.format(show, format);
-    const name = source?.kind === "local" && formatFor(source.name) === format ? source.name : fileNameFor(show.title, format);
+    // Named after the show's title, so renaming the show renames the download.
+    // Untitled: keep the name of the file it came from, if it's the same format.
+    const name =
+      !show.title?.trim() && source?.kind === "local" && formatFor(source.name) === format
+        ? source.name
+        : fileNameFor(show.title, format);
     download(name, text, format === "json" ? "application/json" : "application/x-yaml");
     if (source?.kind !== "drive") {
       setSource({ kind: "local", name });

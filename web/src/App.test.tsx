@@ -67,6 +67,7 @@ beforeEach(() => {
       const json = (data: unknown) => new Response(JSON.stringify(data), { status: 200 });
       if (url === "/api/schema") return json(schema);
       if (url === "/api/config") return json({ google: null });
+      if (url === "/api/format") return json({ text: JSON.stringify(body.show) });
       if (url === "/api/check") {
         checks.push(body.show);
         const stop = body.show.cue_lists[0].cues.find((c: { type: string }) => c.type === "stop");
@@ -382,6 +383,29 @@ describe("App", () => {
     openMenu("File", "Export…");
     expect((screen.getByRole("radio", { name: "QLC+ 4" }) as HTMLInputElement).checked).toBe(true);
     await act(async () => {});
+  });
+
+  it("names downloads after the show's current title", async () => {
+    localStorage.clear();
+    vi.stubGlobal("URL", { ...URL, createObjectURL: () => "blob:x", revokeObjectURL: () => {} });
+    const names: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download);
+    });
+    render(<App />);
+    await screen.findByText(/No cues yet/);
+    const title = screen.getByRole("textbox", { name: "Show title" });
+
+    fireEvent.change(title, { target: { value: "Hamlet" } });
+    openMenu("File", "Download YAML");
+    await waitFor(() => expect(names).toEqual(["Hamlet.yaml"]));
+
+    // Renamed after the first download: the next one follows the new title.
+    fireEvent.change(title, { target: { value: "Hamlet, Act 2" } });
+    openMenu("File", "Download YAML");
+    await waitFor(() => expect(names).toEqual(["Hamlet.yaml", "Hamlet Act 2.yaml"]));
+    expect(screen.getByText("Hamlet Act 2.yaml")).toBeTruthy();
+    click.mockRestore();
   });
 
   it("picks a cue's file from a linked media folder", async () => {
