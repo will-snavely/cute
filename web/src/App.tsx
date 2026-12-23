@@ -635,7 +635,7 @@ export function App() {
                 key={l.id}
                 role="tab"
                 aria-selected={i === listIndex}
-                className={i === listIndex ? "active" : ""}
+                className={`list-tab${i === listIndex ? " active" : ""}`}
                 onClick={() => {
                   if (i === listIndex) setPanel({ kind: "list" });
                   else {

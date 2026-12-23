@@ -76,7 +76,27 @@ code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fo
 .list-pane { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--line); }
 .tabs { display: flex; gap: 0.25rem; padding: 0.5rem 0.75rem 0; border-bottom: 1px solid var(--line); }
 .tabs button { border-bottom: none; border-radius: 4px 4px 0 0; background: transparent; }
-.tabs button.active { background: var(--panel); border-color: var(--line); }
+/* List tabs: the selected one is lit, raised into the row below, with an accent bar on top; the rest are muted. */
+.tabs .list-tab { color: var(--muted); border-color: transparent; position: relative; }
+.tabs .list-tab:hover:not(.active) { color: var(--text); background: rgba(255, 255, 255, 0.04); border-color: transparent; }
+.tabs .list-tab.active {
+  color: var(--text);
+  font-weight: 600;
+  background: var(--panel); /* the same as the row below */
+  border-color: var(--line);
+  box-shadow: inset 0 3px 0 var(--accent);
+  margin-bottom: -1px; /* covers the row's bottom line, so the tab joins what's below */
+  padding-bottom: calc(0.25rem + 1px);
+}
+/* Panel buttons (Rig, Show settings): plain buttons, outlined in the accent color while their panel is open. */
+.tabs .rig-button, .tabs .show-settings {
+  align-self: center; margin-bottom: 0.25rem; border-bottom: 1px solid var(--line); border-radius: 4px;
+}
+.tabs .rig-button.active, .tabs .show-settings.active {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: rgba(79, 140, 255, 0.12);
+}
 .tabs .media-chip { margin-left: auto; align-self: center; margin-bottom: 0.25rem; border-bottom: 1px solid var(--line); border-radius: 4px; }
 .tabs .show-settings { margin-left: 0.25rem; }
 
