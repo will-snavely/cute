@@ -34,6 +34,15 @@ const schema = {
         cues: { type: "array" },
       },
     },
+    LightCue: {
+      properties: {
+        id: { type: "string", title: "Id" },
+        type: { const: "light" },
+        number: { type: ["string", "number"], title: "Number" },
+        name: { type: "string", title: "Name" },
+        levels: { type: "object", title: "Levels" },
+      },
+    },
     StopCue: {
       properties: {
         id: { type: "string", title: "Id" },
@@ -121,6 +130,62 @@ describe("App", () => {
     fireEvent.drop(screen.getByTestId("drop-end"));
     expect(nameCell("Rain").style.paddingLeft).toBe("0.5rem");
     expect(row("Preshow").textContent).toContain("0 cues");
+    await act(async () => {});
+  });
+
+  it("sets up a rig and sets light levels on it", async () => {
+    localStorage.clear();
+    render(<App />);
+    await screen.findByText(/No cues yet/);
+
+    // A light cue with no rig offers to set one up.
+    fireEvent.click(screen.getByRole("button", { name: "light" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Set up the rig…" }));
+    expect(screen.getByRole("heading", { name: "Rig" })).toBeTruthy();
+
+    // Two fixtures: the second goes after the first in the patch, with the same type.
+    fireEvent.click(screen.getByRole("button", { name: "+ Fixture" }));
+    fireEvent.change(screen.getByLabelText("Type of f1"), { target: { value: "drgb" } });
+    fireEvent.click(screen.getByRole("button", { name: "+ Fixture" }));
+    expect((screen.getByLabelText("Type of f2") as HTMLSelectElement).value).toBe("drgb");
+    expect((screen.getByLabelText("Address of f2") as HTMLInputElement).value).toBe("1/5");
+    const name = screen.getByLabelText("Name of f1");
+    fireEvent.change(name, { target: { value: "Cyc L" } });
+    fireEvent.blur(name);
+
+    // A group with both.
+    fireEvent.click(screen.getByRole("button", { name: "+ Group" }));
+    const group = screen.getByRole("group", { name: "Group g1" });
+    fireEvent.click(group.querySelectorAll("input[type=checkbox]")[0]);
+    fireEvent.click(group.querySelectorAll("input[type=checkbox]")[1]);
+    expect(screen.getByRole("button", { name: "Rig (2)" })).toBeTruthy();
+
+    // Back to the cue: add the group at full, then turn it down and give it a color.
+    fireEvent.click(screen.getAllByRole("row")[1]);
+    fireEvent.change(screen.getByLabelText("Add a fixture or group"), { target: { value: "g1" } });
+    fireEvent.change(screen.getByLabelText("Intensity value"), { target: { value: "60" } });
+    fireEvent.click(screen.getByRole("button", { name: "set color" }));
+    fireEvent.change(screen.getByLabelText("Color"), { target: { value: "#ff8800" } });
+    // f1 by itself, which can be added once.
+    fireEvent.change(screen.getByLabelText("Add a fixture or group"), { target: { value: "f1" } });
+    expect(screen.getAllByRole("row")[1].textContent).toContain("g1 60 · f1 100");
+
+    await waitFor(() => {
+      const last = checks[checks.length - 1] as {
+        rig: { fixtures: { id: string; name?: string; type?: string; address: string }[]; groups: { id: string; fixtures: string[] }[] };
+        cue_lists: { cues: { levels?: unknown }[] }[];
+      };
+      expect(last.rig.fixtures).toEqual([
+        { id: "f1", name: "Cyc L", type: "drgb", address: "1/1" },
+        { id: "f2", type: "drgb", address: "1/5" },
+      ]);
+      expect(last.rig.groups).toEqual([{ id: "g1", fixtures: ["f1", "f2"] }]);
+      expect(last.cue_lists[0].cues[0].levels).toEqual({ g1: { intensity: 60, color: "#ff8800" }, f1: 100 });
+    });
+
+    // Remove a row.
+    fireEvent.click(screen.getByRole("button", { name: "Remove f1" }));
+    expect(screen.getAllByRole("row")[1].textContent).not.toContain("f1");
     await act(async () => {});
   });
 

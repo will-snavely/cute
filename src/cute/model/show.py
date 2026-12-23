@@ -11,6 +11,7 @@ from pydantic import Field, ValidationInfo, model_validator
 from cute.model.audio import AudioSetup, PlaybackCue
 from cute.model.base import ContinueMode, CueBase, CuteModel, new_id
 from cute.model.cues import Cue, FadeCue, GroupCue, iter_cues
+from cute.model.lighting import LightCue, Rig
 from cute.model.media import DEFAULT_MEDIA_DIR, FolderFile, FolderName, GoogleDriveFolder, MediaCue
 from cute.model.triggers import CueTrigger, TimecodeSettings, TimecodeTrigger, timecode_frames
 from cute.model.video import VideoSetup, VisualCue
@@ -70,6 +71,7 @@ class Show(CuteModel):
     )
     audio: AudioSetup = Field(default_factory=AudioSetup)
     video: VideoSetup = Field(default_factory=VideoSetup)
+    rig: Rig = Field(default_factory=Rig, description="The lights: fixture types, fixtures and their patch, groups.")
     cue_lists: list[CueList] = Field(default_factory=list)
 
     # --- finding things
@@ -116,11 +118,12 @@ class Show(CuteModel):
         self._media_issues(found)
         self._audio_issues(found)
         self._video_issues(found)
+        self._light_issues(found)
         return found
 
     def warning_issues(self) -> list[Issue]:
         """Things that are allowed but probably mistakes."""
-        return self._trigger_loops()
+        return self._trigger_loops() + self._light_warnings()
 
     def problems(self) -> list[str]:
         """The messages of ``issues()``."""
@@ -261,6 +264,26 @@ class Show(CuteModel):
         for cue in self.walk():
             if isinstance(cue, VisualCue) and cue.stage is not None and self.video.stage(cue.stage) is None:
                 self._add(found, f"{cue.label()} plays on unknown stage {cue.stage!r}", cue, "stage")
+
+    def _light_issues(self, found: list[Issue]) -> None:
+        for cue in self.walk():
+            if not isinstance(cue, LightCue):
+                continue
+            for target in cue.levels:
+                if self.rig.fixture(target) is None and self.rig.group(target) is None:
+                    self._add(found, f"{cue.label()} sets levels on unknown fixture or group {target!r}", cue, "levels")
+
+    def _light_warnings(self) -> list[Issue]:
+        from cute.lighting import unsupported  # cute.lighting imports the model
+
+        warnings: list[Issue] = []
+        for cue in self.walk():
+            if isinstance(cue, LightCue):
+                for target, attribute in unsupported(self.rig, cue):
+                    warnings.append(
+                        Issue(f"{cue.label()} sets {attribute} on {target!r}, which has no {attribute}", cue.id, "levels")
+                    )
+        return warnings
 
     def _trigger_loops(self) -> list[Issue]:
         """Cycles of cues starting each other through continue modes and cue triggers."""

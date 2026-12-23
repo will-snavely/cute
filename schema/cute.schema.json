@@ -482,6 +482,7 @@
                 "fade": "#/$defs/FadeCue",
                 "group": "#/$defs/GroupCue",
                 "image": "#/$defs/ImageCue",
+                "light": "#/$defs/LightCue",
                 "memo": "#/$defs/MemoCue",
                 "pause": "#/$defs/PauseCue",
                 "start": "#/$defs/StartCue",
@@ -521,6 +522,9 @@
               },
               {
                 "$ref": "#/$defs/FadeCue"
+              },
+              {
+                "$ref": "#/$defs/LightCue"
               }
             ]
           },
@@ -929,6 +933,134 @@
       "title": "Fit",
       "type": "string"
     },
+    "Fixture": {
+      "additionalProperties": false,
+      "description": "One light: its type and where it's patched.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "default": "dimmer",
+          "description": "A built-in type (dimmer, rgb, rgbw, rgba, drgb, drgbw) or one of fixture_types.",
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "title": "Type",
+          "type": "string"
+        },
+        "address": {
+          "anyOf": [
+            {
+              "description": "Universe/address, e.g. \"1/101\"; a plain number is in universe 1.",
+              "type": [
+                "string",
+                "integer"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "First DMX channel. Unpatched if omitted.",
+          "title": "Address"
+        },
+        "channel": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The console channel number, if the console uses one.",
+          "title": "Channel"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "Fixture",
+      "type": "object"
+    },
+    "FixtureGroup": {
+      "additionalProperties": false,
+      "description": "Fixtures set together, e.g. a front wash.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "fixtures": {
+          "items": {
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "type": "string"
+          },
+          "title": "Fixtures",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "FixtureGroup",
+      "type": "object"
+    },
+    "FixtureType": {
+      "additionalProperties": false,
+      "description": "A kind of fixture: its channels in DMX order.\n\nName channels by attribute: intensity, red, green, blue, white, amber,\nuv, cyan, magenta, yellow, pan, tilt, zoom, focus, iris, strobe, ...\nA channel named ``<attribute>_fine`` is the low byte of a 16-bit\nattribute. Unknown names are allowed and set like any other.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "channels": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Channels",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "channels"
+      ],
+      "title": "FixtureType",
+      "type": "object"
+    },
     "FolderFile": {
       "additionalProperties": false,
       "description": "A file found by name in one of the show's media_folders.",
@@ -1164,6 +1296,7 @@
                 "fade": "#/$defs/FadeCue",
                 "group": "#/$defs/GroupCue",
                 "image": "#/$defs/ImageCue",
+                "light": "#/$defs/LightCue",
                 "memo": "#/$defs/MemoCue",
                 "pause": "#/$defs/PauseCue",
                 "start": "#/$defs/StartCue",
@@ -1203,6 +1336,9 @@
               },
               {
                 "$ref": "#/$defs/FadeCue"
+              },
+              {
+                "$ref": "#/$defs/LightCue"
               }
             ]
           },
@@ -1556,6 +1692,251 @@
         }
       },
       "title": "ImageCue",
+      "type": "object"
+    },
+    "LightCue": {
+      "additionalProperties": false,
+      "description": "Sets lighting levels on fixtures and groups, fading to them.\n\nCues track: only the fixtures and attributes named here change. Group\nlevels apply first, then fixture levels, so a fixture's own entry wins.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "description": "Stable id used by references.",
+          "minLength": 1,
+          "pattern": "^\\S+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "number": {
+          "default": "",
+          "description": "The number the operator sees, e.g. \"12\" or \"12.5\". Quote numbers like \"1.10\" so YAML keeps the trailing zero.",
+          "title": "Number",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A color name or #rrggbb. QLab only has named colors: berry, blue, crimson, cyan, forest, gray, green, hot pink, indigo, lavender, magenta, midnight, olive, orange, peach, plum, purple, red, sky blue, yellow.",
+          "title": "Color"
+        },
+        "armed": {
+          "default": true,
+          "title": "Armed",
+          "type": "boolean"
+        },
+        "flagged": {
+          "default": false,
+          "title": "Flagged",
+          "type": "boolean"
+        },
+        "pre_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Delay between the cue starting and it taking effect.",
+          "title": "Pre Wait"
+        },
+        "post_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "With continue: how long until the next cue starts, counted from this cue's start (auto_continue) or end (auto_follow).",
+          "title": "Post Wait"
+        },
+        "continue": {
+          "$ref": "#/$defs/ContinueMode",
+          "default": "none"
+        },
+        "triggers": {
+          "description": "Other things that start this cue; any one is enough.",
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "cue": "#/$defs/CueTrigger",
+                "hotkey": "#/$defs/HotkeyTrigger",
+                "midi": "#/$defs/MidiTrigger",
+                "osc": "#/$defs/OscTrigger",
+                "timecode": "#/$defs/TimecodeTrigger",
+                "wall_clock": "#/$defs/WallClockTrigger"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/HotkeyTrigger"
+              },
+              {
+                "$ref": "#/$defs/MidiTrigger"
+              },
+              {
+                "$ref": "#/$defs/TimecodeTrigger"
+              },
+              {
+                "$ref": "#/$defs/WallClockTrigger"
+              },
+              {
+                "$ref": "#/$defs/OscTrigger"
+              },
+              {
+                "$ref": "#/$defs/CueTrigger"
+              }
+            ]
+          },
+          "title": "Triggers",
+          "type": "array"
+        },
+        "retrigger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Retrigger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What happens if the cue is started while running. The tool's default if omitted."
+        },
+        "type": {
+          "const": "light",
+          "default": "light",
+          "title": "Type",
+          "type": "string"
+        },
+        "levels": {
+          "description": "Fixture or group id -> an intensity (0-100) or attributes ({intensity: 80, color: \"#ff8800\", pan: 30}).",
+          "patternProperties": {
+            "^[A-Za-z0-9_-]+$": {
+              "anyOf": [
+                {
+                  "maximum": 100,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "additionalProperties": {
+                    "type": [
+                      "number",
+                      "string"
+                    ]
+                  },
+                  "type": "object"
+                }
+              ],
+              "description": "An intensity (0-100), or attributes: {intensity: 80, color: \"#ff8800\", pan: 30}."
+            }
+          },
+          "title": "Levels",
+          "type": "object"
+        },
+        "dmx": {
+          "additionalProperties": {
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "description": "Raw DMX values (0-255) by address, applied after levels.",
+          "title": "Dmx",
+          "type": "object"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 3.0,
+          "description": "Fade time.",
+          "title": "Duration"
+        },
+        "up": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5)."
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fade time for levels that rise, if not duration.",
+          "title": "Up"
+        },
+        "down": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Seconds (5, 2.5), with a unit (500ms, 5s, 2m) or a clock time (1:23.5)."
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fade time for levels that fall, if not duration.",
+          "title": "Down"
+        }
+      },
+      "title": "LightCue",
       "type": "object"
     },
     "MemoCue": {
@@ -2121,6 +2502,39 @@
       ],
       "title": "Retrigger",
       "type": "string"
+    },
+    "Rig": {
+      "additionalProperties": false,
+      "description": "The show's lights: fixture types, fixtures with their patch, and groups.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "fixture_types": {
+          "description": "Types beyond the built-in ones: dimmer, rgb, rgbw, rgba, drgb, drgbw.",
+          "items": {
+            "$ref": "#/$defs/FixtureType"
+          },
+          "title": "Fixture Types",
+          "type": "array"
+        },
+        "fixtures": {
+          "items": {
+            "$ref": "#/$defs/Fixture"
+          },
+          "title": "Fixtures",
+          "type": "array"
+        },
+        "groups": {
+          "items": {
+            "$ref": "#/$defs/FixtureGroup"
+          },
+          "title": "Groups",
+          "type": "array"
+        }
+      },
+      "title": "Rig",
+      "type": "object"
     },
     "Scale": {
       "additionalProperties": false,
@@ -3319,6 +3733,10 @@
     },
     "video": {
       "$ref": "#/$defs/VideoSetup"
+    },
+    "rig": {
+      "$ref": "#/$defs/Rig",
+      "description": "The lights: fixture types, fixtures and their patch, groups."
     },
     "cue_lists": {
       "items": {

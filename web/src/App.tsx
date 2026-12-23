@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, formatFor, inBrowser, type Format } from "./api";
 import { ContextMenu, type MenuItem } from "./components/ContextMenu";
 import { CueListView } from "./components/CueList";
+import { RigEditor } from "./components/RigEditor";
+import type { Rig } from "./lighting";
 import { ExportDialog } from "./components/ExportDialog";
 import { ObjectForm, type CueOption } from "./components/ObjectForm";
 import { Drive, mimeTypeFor } from "./drive";
@@ -54,7 +56,7 @@ import type { ApiIssue, CheckResult, Cue, GoogleConfig, JsonSchema, Show } from 
 const AUTO_NUMBER_KEY = "cute.autoNumber";
 
 type Source = { kind: "local"; name: string } | { kind: "drive"; id: string; name: string; parent?: string };
-type Panel = { kind: "cue" } | { kind: "list" } | { kind: "show" };
+type Panel = { kind: "cue" } | { kind: "list" } | { kind: "show" } | { kind: "rig" };
 
 export function App() {
   const [schema, setSchema] = useState<JsonSchema | null>(null);
@@ -121,6 +123,7 @@ export function App() {
 
   const list = show.cue_lists[Math.min(listIndex, show.cue_lists.length - 1)];
   const cues = list?.cues ?? [];
+  const rig: Rig = (show.rig as Rig | undefined) ?? {};
 
   const editCues = (fn: (cues: Cue[]) => Cue[]) =>
     edit((s) => ({
@@ -434,6 +437,18 @@ export function App() {
 
   const inspector = () => {
     if (!schema) return <div className="empty">Loading…</div>;
+    if (panel.kind === "rig") {
+      return (
+        <>
+          <h2>Rig</h2>
+          <RigEditor
+            rig={rig}
+            issues={errors.filter((e) => e.path[0] === "rig")}
+            onChange={(next) => edit((s) => ({ ...s, rig: next }))}
+          />
+        </>
+      );
+    }
     if (panel.kind === "show") {
       return (
         <>
@@ -447,9 +462,11 @@ export function App() {
             onForget={forgetMediaFolder}
           />
           <ObjectForm
-            fields={fieldsOf(schema, schema, ["cute", "cue_lists"])}
+            fields={fieldsOf(schema, schema, ["cute", "cue_lists", "rig"])}
             value={show}
-            issues={errors.filter((e) => !e.cue_id && e.path[0] !== "cue_lists").map((e) => ({ ...e, field: String(e.path[0]) }))}
+            issues={errors
+              .filter((e) => !e.cue_id && e.path[0] !== "cue_lists" && e.path[0] !== "rig")
+              .map((e) => ({ ...e, field: String(e.path[0]) }))}
             onChange={(key, value) => edit((s) => setField(s, key, value))}
           />
         </>
@@ -494,6 +511,7 @@ export function App() {
           issues={cueIssues}
           cueOptions={cueOptions}
           onChange={changeCue}
+          lighting={{ rig, editRig: () => setPanel({ kind: "rig" }) }}
           media={{
             browse,
             status: (file) => (mediaFolder ? fileStatus(mediaFolder, mediaPaths, mediaDir, file) : null),
@@ -561,7 +579,7 @@ export function App() {
         </div>
       )}
 
-      <main className="workspace">
+      <main className={`workspace${panel.kind === "rig" ? " wide-inspector" : ""}`}>
         <section className="list-pane">
           <div className="tabs" role="tablist">
             {show.cue_lists.map((l, i) => (
@@ -599,6 +617,13 @@ export function App() {
                 : remembered
                   ? `Reconnect media: ${remembered.name}`
                   : "Link media folder…"}
+            </button>
+            <button
+              className={`rig-button ${panel.kind === "rig" ? "active" : ""}`}
+              onClick={() => setPanel({ kind: "rig" })}
+              title="Fixtures, groups and the DMX patch"
+            >
+              Rig{rig.fixtures?.length ? ` (${rig.fixtures.length})` : ""}
             </button>
             <button className={`show-settings ${panel.kind === "show" ? "active" : ""}`} onClick={() => setPanel({ kind: "show" })}>
               Show settings

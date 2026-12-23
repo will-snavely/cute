@@ -11,6 +11,7 @@ export function newId(): string {
 
 export const CUE_TYPES = [
   "memo",
+  "light",
   "audio",
   "video",
   "image",

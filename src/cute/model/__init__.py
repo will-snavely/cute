@@ -34,6 +34,7 @@ from cute.model.cues import (
     WaitCue,
     iter_cues,
 )
+from cute.model.lighting import BUILTIN_TYPES, Fixture, FixtureGroup, FixtureType, LightCue, Rig
 from cute.model.media import DEFAULT_MEDIA_DIR, MediaCue
 from cute.model.show import FORMAT_VERSION, CueList, Show
 from cute.model.triggers import (
@@ -52,6 +53,12 @@ from cute.model.triggers import (
 )
 
 __all__ = [
+    "BUILTIN_TYPES",
+    "Fixture",
+    "FixtureGroup",
+    "FixtureType",
+    "LightCue",
+    "Rig",
     "DEFAULT_MEDIA_DIR",
     "FORMAT_VERSION",
     "MediaCue",

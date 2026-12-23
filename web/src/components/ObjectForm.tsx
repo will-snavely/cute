@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { parseInput, type Field, type FieldKind } from "../schema";
 import type { FileStatus } from "../media";
 import { ColorInput } from "./ColorInput";
+import { LevelsEditor } from "./LevelsEditor";
+import type { Rig } from "../lighting";
 import type { ApiIssue } from "../types";
 
 export interface CueOption {
@@ -26,16 +28,23 @@ interface Props {
   issues?: ApiIssue[];
   cueOptions?: CueOption[];
   media?: MediaField;
+  /** For light cue levels. */
+  lighting?: LightingField;
+}
+
+export interface LightingField {
+  rig: Rig;
+  editRig: () => void;
 }
 
 /** A form for one object (a cue, a cue list, the show), built from its schema fields. */
-export function ObjectForm({ fields, value, onChange, issues = [], cueOptions = [], media }: Props) {
+export function ObjectForm({ fields, value, onChange, issues = [], cueOptions = [], media, lighting }: Props) {
   return (
     <div className="form">
       {fields.map((field) => {
         const fieldIssues = issues.filter((i) => i.field === field.key);
         // Controls made of several buttons can't sit in a <label>: a click on the label would press the first one.
-        const Wrapper = field.kind.kind === "color" ? "div" : "label";
+        const Wrapper = field.kind.kind === "color" || field.kind.kind === "levels" ? "div" : "label";
         return (
           <Wrapper
             key={field.key}
@@ -52,6 +61,7 @@ export function ObjectForm({ fields, value, onChange, issues = [], cueOptions = 
               onChange={(v) => onChange(field.key, v)}
               cueOptions={cueOptions}
               media={media}
+              lighting={lighting}
             />
             {fieldIssues.map((issue, i) => (
               <span key={i} className="field-error">
@@ -77,9 +87,10 @@ interface InputProps {
   onChange: (value: unknown) => void;
   cueOptions: CueOption[];
   media?: MediaField;
+  lighting?: LightingField;
 }
 
-function FieldInput({ field, value, onChange, cueOptions, media }: InputProps) {
+function FieldInput({ field, value, onChange, cueOptions, media, lighting }: InputProps) {
   const kind = field.kind;
   switch (kind.kind) {
     case "boolean": {
@@ -122,6 +133,8 @@ function FieldInput({ field, value, onChange, cueOptions, media }: InputProps) {
       return <YamlInput value={value} onChange={onChange} />;
     case "color":
       return <ColorInput value={value} onChange={onChange} />;
+    case "levels":
+      return <LevelsEditor value={value} rig={lighting?.rig ?? {}} onChange={onChange} onEditRig={lighting?.editRig} />;
     case "file": {
       const text = typeof value === "string" ? value : "";
       const status = media && text ? media.status(text) : null;

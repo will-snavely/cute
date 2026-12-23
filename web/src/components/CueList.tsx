@@ -1,5 +1,6 @@
 import { useState, type DragEvent } from "react";
 import { cssColor } from "../colors";
+import { levelsSummary } from "../lighting";
 import { flatten, type DropPosition, type Path } from "../tree";
 import type { Cue } from "../types";
 
@@ -28,11 +29,16 @@ function summary(cue: Cue, labels: ReadonlyMap<string, string>): string {
   const sourceName = source && typeof source === "object" ? (source as { name?: unknown }).name : undefined;
   if (typeof sourceName === "string") return sourceName;
   if (cue.type === "group") return `${cue.cues?.length ?? 0} cues`;
+  if (cue.type === "light") return levelsSummary(cue.levels);
   return "";
 }
 
 function timeOf(cue: Cue): string {
-  const d = cue.duration ?? (cue.type === "fade" ? 5 : undefined);
+  if (cue.type === "light" && (cue.up != null || cue.down != null)) {
+    const d = cue.duration ?? 3;
+    return `↑${cue.up ?? d} ↓${cue.down ?? d}`;
+  }
+  const d = cue.duration ?? (cue.type === "fade" ? 5 : cue.type === "light" ? 3 : undefined);
   return d === undefined || d === null ? "" : String(d);
 }
 

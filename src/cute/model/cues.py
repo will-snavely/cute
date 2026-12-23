@@ -15,6 +15,7 @@ from pydantic import Field
 
 from cute.model.audio import AudioCue, Sends
 from cute.model.base import CueBase, TargetingCue
+from cute.model.lighting import LightCue
 from cute.model.video import ImageCue, Point, Scale, VideoCue
 from cute.units import Duration, Level, Percent
 
@@ -120,7 +121,8 @@ class GroupCue(CueBase):
 
 
 Cue = Annotated[
-    MemoCue | WaitCue | StartCue | StopCue | PauseCue | GroupCue | AudioCue | VideoCue | ImageCue | FadeCue,
+    MemoCue | WaitCue | StartCue | StopCue | PauseCue | GroupCue | AudioCue | VideoCue | ImageCue | FadeCue
+    | LightCue,
     Field(discriminator="type"),
 ]
 """Any cue."""

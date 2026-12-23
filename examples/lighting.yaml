@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=../schema/cute.schema.json
+#
+# A small lighting rig and a few light cues. Cues track: each one changes
+# only what it names, and everything else stays where the last cue left it.
+cute: 1
+title: Lighting example
+
+rig:
+  fixture_types:
+    - id: spot
+      name: Generic moving spot
+      channels: [intensity, pan, pan_fine, tilt, tilt_fine, cyan, magenta, yellow, zoom]
+
+  fixtures:
+    - {id: fos-1, name: Front SL, address: 1, channel: 1}
+    - {id: fos-2, name: Front C, address: 2, channel: 2}
+    - {id: fos-3, name: Front SR, address: 3, channel: 3}
+    - {id: cyc-1, name: Cyc L, type: drgb, address: 11, channel: 11}
+    - {id: cyc-2, name: Cyc R, type: drgb, address: 15, channel: 12}
+    - {id: spot-1, name: Spot SL, type: spot, address: 101, channel: 21}
+    - {id: spot-2, name: Spot SR, type: spot, address: 111, channel: 22}
+
+  groups:
+    - {id: front, name: Front wash, fixtures: [fos-1, fos-2, fos-3]}
+    - {id: cyc, name: Cyc, fixtures: [cyc-1, cyc-2]}
+    - {id: spots, name: Spots, fixtures: [spot-1, spot-2]}
+
+cue_lists:
+  - id: main
+    name: Main
+    cues:
+      - type: light
+        number: 1
+        name: Preset
+        levels:
+          front: 30
+          cyc: {intensity: 40, color: "#203080"}
+        duration: 5
+
+      - type: light
+        number: 2
+        name: Scene 1
+        levels:
+          front: 80
+          fos-2: 90            # a fixture's own level wins over its group's
+          spots: {intensity: 70, pan: 40, tilt: 60, zoom: 30}
+        up: 3
+        down: 5
+
+      - type: light
+        number: 3
+        name: Sunset
+        levels:
+          cyc: {color: "#ff6a1a"}   # intensity tracks from cue 1
+          spots: {color: "#ffb070"}
+        duration: 10
+
+      - type: light
+        number: 4
+        name: Blackout
+        levels: {front: 0, cyc: 0, spots: 0}
+        duration: 0

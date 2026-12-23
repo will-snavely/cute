@@ -326,24 +326,49 @@ From QLab 5's AppleScript and OSC docs (December 2026):
   script.
 - `examples/qlab-test/` is a test show with a checklist for a real QLab.
 
+## Lighting
+
+- **The rig** (`rig:` in the show; `cute/model/lighting.py`):
+  - `fixture_types`: channels in DMX order, named by attribute (intensity,
+    red, green, blue, white, amber, uv, cyan, magenta, yellow, pan, tilt,
+    zoom, ...); `<attr>_fine` is a 16-bit low byte. Built in: dimmer, rgb,
+    rgbw, rgba, drgb, drgbw. Later: types from Open Fixture Library or GDTF.
+  - `fixtures`: id, name, type, `address` ("universe/address"; a plain
+    number is universe 1; unpatched if omitted), optional console `channel`.
+  - `groups`: id, name, fixture ids.
+  - Checked when loaded: unknown types, unknown group members, ids shared
+    between fixtures and groups, built-in type ids reused, overlapping
+    patch, fixtures running past 512, console channels used twice.
+  - The patch lives on the fixture, so a new venue edits addresses only.
+- **Light cues** (`type: light`): `levels` maps a fixture or group id to an
+  intensity (`80`) or attributes (`{intensity: 80, color: "#ff8800", pan:
+  30}`); `dmx` sets raw values (0-255) by address; `duration` (default 3s)
+  with optional split `up` / `down`. Delay is `pre_wait`, follow is
+  `continue` + `post_wait`, as for any cue.
+  - Levels are 0-100, pan and tilt included (percent of range). `color`
+    sets red/green/blue, or cyan/magenta/yellow on CMY fixtures.
+  - Group levels apply before fixture levels, so a fixture's own entry wins.
+  - Show checks: an error for levels on unknown fixtures or groups; a
+    warning for attributes none of the target's fixtures has.
+- **Tracking** (`cute/lighting.py`): a cue changes only what it names.
+  `tracked_looks(rig, cues)` gives each light cue's full state (levels and
+  raw DMX), for exporters to cue-only systems like QLC+. `dmx_values`
+  turns a state into DMX: unset attributes sit at home (pan/tilt 50,
+  red/green/blue 100 so intensity alone gives white, everything else 0;
+  intensity 0 until set); fixtures with color but no intensity channel get
+  a virtual intensity that scales their color; 0-100 rounds half up (50%
+  is 128).
+- Not yet: blocking/assert/release, effects, console triggers
+  (`{system: eos, cue: "47"}`), palettes/presets, fades with curves.
+- QLab: a light cue exports as a memo cue (number, name, waits kept) with a
+  warning; QLab's light patch can't be set up by script.
+- Web app: a Rig panel (fixtures table with patch, groups as chips, custom
+  types as channel lists); new fixtures copy the last one's type and go
+  after it in the patch. A light cue's levels are rows of fixture or group,
+  intensity slider, color, and "+ attribute" for what the fixtures have.
+  `web/src/lighting.ts` mirrors the built-in types; keep them in step.
+
 ## Planned
-
-- **Light levels** 0-100.
-- **Lighting** stays open to many setups. A `light` cue has three
-  independent, optional parts:
-  - `console`: zero or more triggers for external consoles
-    (`{system: eos, cue: "47", list: 1}`).
-  - `levels`: the state itself, written at whatever level of detail suits:
-    a fixture with attributes (intensity, color, pan, ...), a group, a console
-    channel, or raw DMX (`{dmx: "1/101", value: 255}`) as an escape hatch.
-  - `times`: up, down, delay, follow.
-
-  A **rig** section defines fixtures and groups with their DMX patch, like
-  the audio outputs/patch split, so a new venue only changes the patch.
-  Fixture types may later come from Open Fixture Library or GDTF. Console
-  behavior (tracking vs. cue-only, block, assert) gets optional fields when
-  a console exporter needs them. Each exporter uses the parts it can and
-  warns about the rest.
 - **QLab adapter** builds a list of operations (create cue, set property),
   then renders it as live OSC to a Mac on the network, or as an AppleScript
   file to run there. QLab's workspace file format is undocumented: avoid.
@@ -355,7 +380,8 @@ From QLab 5's AppleScript and OSC docs (December 2026):
 1. Audio: audio and fade cues, outputs and devices, QLab AppleScript
    exporter. **Done; waiting on testing with a real QLab.** Then a QLab OSC
    sender.
-2. Lighting: console triggers, then levels, then Eos export.
+2. Lighting: rig, levels, tracking, web editing. **Done.** Next: QLC+
+   export, then console triggers and Eos export.
 3. Video: stages, displays, video and image cues, picture fades, QLab
    export. **Done; waiting on testing with a real QLab.**
 3a. Web app skeleton: API, cue list, inspector, Drive and local files, QLab
