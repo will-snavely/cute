@@ -293,12 +293,12 @@ describe("App", () => {
     await act(async () => {});
   });
 
-  it("has File, Edit and Show menus", async () => {
+  it("has File, Edit, Show and Help menus", async () => {
     localStorage.clear();
     render(<App />);
     await screen.findByText(/No cues yet/);
     const bar = screen.getByRole("menubar", { name: "Main menu" });
-    expect([...bar.querySelectorAll(":scope > button")].map((b) => b.textContent)).toEqual(["File", "Edit", "Show"]);
+    expect([...bar.querySelectorAll(":scope > button")].map((b) => b.textContent)).toEqual(["File", "Edit", "Show", "Help"]);
 
     // File: the file actions, with the save shortcut shown.
     fireEvent.click(screen.getByRole("menuitem", { name: "File" }));
@@ -325,6 +325,14 @@ describe("App", () => {
     openMenu("Show", "Rig…");
     expect(screen.getByRole("heading", { name: /Rig/ })).toBeTruthy();
     expect((screen.getByRole("menuitem", { name: "Show" }) as HTMLElement).getAttribute("aria-expanded")).toBe("false");
+
+    // Help: the privacy policy and terms open in a new tab.
+    const open = vi.fn();
+    vi.stubGlobal("open", open);
+    openMenu("Help", "Privacy policy");
+    expect(open).toHaveBeenLastCalledWith("privacy.html", "_blank", "noopener");
+    openMenu("Help", "Terms of service");
+    expect(open).toHaveBeenLastCalledWith("terms.html", "_blank", "noopener");
     await act(async () => {});
   });
 

@@ -1,0 +1,44 @@
+/* Styles for the privacy policy and terms pages (same colors as the app). */
+:root {
+  color-scheme: dark;
+}
+body {
+  margin: 0;
+  background: #15171c;
+  color: #e4e6eb;
+  font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+main {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+}
+h1 {
+  margin: 0.5rem 0 0;
+  font-size: 1.9rem;
+}
+h2 {
+  margin-top: 2rem;
+  font-size: 1.15rem;
+  border-bottom: 1px solid #333845;
+  padding-bottom: 0.3rem;
+}
+a {
+  color: #4f8cff;
+}
+code {
+  background: #1d2027;
+  border: 1px solid #333845;
+  border-radius: 4px;
+  padding: 0 0.3em;
+}
+.updated,
+.back,
+footer {
+  color: #8d93a1;
+}
+footer {
+  margin-top: 3rem;
+  border-top: 1px solid #333845;
+  padding-top: 1rem;
+}

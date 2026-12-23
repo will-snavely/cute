@@ -60,6 +60,9 @@ const AUTO_NUMBER_KEY = "cute.autoNumber";
 type Source = { kind: "local"; name: string } | { kind: "drive"; id: string; name: string; parent?: string };
 type Panel = { kind: "cue" } | { kind: "list" } | { kind: "show" } | { kind: "rig" };
 
+/** Opens a page (e.g. the privacy policy) in a new tab, leaving the editor open. */
+const openPage = (url: string) => window.open(url, "_blank", "noopener");
+
 export function App() {
   const [schema, setSchema] = useState<JsonSchema | null>(null);
   const [google, setGoogle] = useState<GoogleConfig | null>(null);
@@ -582,6 +585,14 @@ export function App() {
         { label: "New cue list", onSelect: addList, separator: true },
         { label: "Cue list settings", onSelect: () => setPanel({ kind: "list" }) },
         { label: "Delete this list", onSelect: removeList, disabled: show.cue_lists.length <= 1, danger: true },
+      ],
+    },
+    {
+      label: "Help",
+      items: [
+        { label: "Source code on GitHub", onSelect: () => openPage("https://github.com/will-snavely/cute") },
+        { label: "Privacy policy", onSelect: () => openPage("privacy.html"), separator: true },
+        { label: "Terms of service", onSelect: () => openPage("terms.html") },
       ],
     },
   ];

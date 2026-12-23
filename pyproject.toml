@@ -7,6 +7,8 @@ name = "cute"
 version = "0.1.0"
 description = "Describe live-show cue lists once; convert them for show-control tools."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "pydantic>=2.11",

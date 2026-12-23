@@ -128,6 +128,11 @@ The app asks only for `drive.file`: it can see the show files you pick or
 save with it, nothing else. Your Google token stays in the browser; the
 server never sees it, your shows or your media.
 
+The hosted app's [privacy policy](https://will-snavely.github.io/cute/privacy.html)
+and [terms of service](https://will-snavely.github.io/cute/terms.html) live in
+`web/public/`, and are linked from its Help menu. Use those URLs on the
+Google OAuth consent screen.
+
 ## Python
 
 ```python
@@ -144,3 +149,7 @@ show = Show(
 )
 print(dumps(show))
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
