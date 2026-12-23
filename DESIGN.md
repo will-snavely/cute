@@ -249,6 +249,9 @@ Media cues (audio now, video later) share `file`, `source` and `sha256`:
     settings); below it the Add row, then a row for the selected cue (move
     up/down, into/out of a group, delete), each disabled when it would do
     nothing (`availableMoves`).
+  - A start, stop, pause or fade cue added with a cue selected targets it
+    (`defaultTarget`); a fade only targets audio, video, image or group
+    cues, so with anything else selected it starts without a target.
   - Right-clicking a cue selects it and opens a menu (`ContextMenu.tsx`):
     Group (puts the cue in a new group in its place, numbered like a new
     cue), Ungroup (groups only: replaces the group with its cues), into /

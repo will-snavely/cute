@@ -12,6 +12,7 @@ import {
   cueLabel,
   availableMoves,
   cueLabels,
+  defaultTarget,
   editable,
   findPath,
   getAt,
@@ -182,6 +183,8 @@ export function App() {
 
   const addCue = (type: string) => {
     const cue = newCue(type);
+    const target = defaultTarget(type, selected);
+    if (target) cue.target = target;
     editAndNumber((c) => insertAfter(c, selectedId, cue), cue.id);
     setSelectedId(cue.id);
     setPanel({ kind: "cue" });

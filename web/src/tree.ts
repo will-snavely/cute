@@ -28,6 +28,21 @@ export function newCue(type: string): Cue {
   return cue;
 }
 
+/** Cue types that act on another cue, and the types they can act on (null: any). */
+const TARGETS: { [type: string]: ReadonlySet<string> | null } = {
+  start: null,
+  stop: null,
+  pause: null,
+  fade: new Set(["audio", "video", "image", "group"]),
+};
+
+/** The target a new cue of `type` should get when `selected` is selected, if any. */
+export function defaultTarget(type: string, selected: Cue | null): string | undefined {
+  if (!selected || !(type in TARGETS)) return undefined;
+  const accepts = TARGETS[type];
+  return accepts === null || accepts.has(selected.type) ? selected.id : undefined;
+}
+
 export function newCueList(name = "Main"): CueList {
   return { id: newId(), name, cues: [] };
 }

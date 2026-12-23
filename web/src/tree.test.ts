@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableMoves, cueLabels, findPath, flatten, groupCue, indent, ungroup, insertAfter, moveBy, moveTo, outdent, removeAt, setField } from "./tree";
+import { availableMoves, cueLabels, defaultTarget, findPath, flatten, groupCue, indent, ungroup, insertAfter, moveBy, moveTo, outdent, removeAt, setField } from "./tree";
 import type { Cue, Show } from "./types";
 
 const memo = (id: string): Cue => ({ type: "memo", id });
@@ -25,6 +25,18 @@ describe("tree", () => {
     expect(ungroup(wrapped, "n")).toEqual(cues);
     expect(ungroup(cues, "g").map((c) => c.id)).toEqual(["a", "b", "c", "d"]);
     expect(ungroup(cues, "a")).toBe(cues);
+  });
+
+  it("targets the selected cue from new start, stop, pause and fade cues", () => {
+    const audio: Cue = { type: "audio", id: "s" };
+    expect(defaultTarget("start", memo("a"))).toBe("a");
+    expect(defaultTarget("stop", group("g", []))).toBe("g");
+    expect(defaultTarget("pause", audio)).toBe("s");
+    expect(defaultTarget("fade", audio)).toBe("s");
+    expect(defaultTarget("fade", group("g", []))).toBe("g");
+    expect(defaultTarget("fade", memo("a"))).toBeUndefined(); // nothing to fade
+    expect(defaultTarget("memo", audio)).toBeUndefined();
+    expect(defaultTarget("start", null)).toBeUndefined();
   });
 
   it("finds paths", () => {

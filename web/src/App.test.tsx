@@ -268,14 +268,17 @@ describe("App", () => {
     fireEvent.change(name, { target: { value: "House open" } });
     expect(screen.getAllByText("House open").length).toBeGreaterThan(0);
 
+    // A stop cue added with the memo selected targets it.
     fireEvent.click(screen.getByRole("button", { name: "stop" }));
+    const target = screen.getByLabelText(/Target/) as HTMLSelectElement;
+    expect(target.selectedOptions[0].text).toContain("House open");
+
+    // Without a target there's a problem; pointing it back at the memo clears it.
+    const value = target.value;
+    fireEvent.change(target, { target: { value: "" } });
     await waitFor(() => expect(screen.getByText("1 problem, 0 warnings")).toBeTruthy(), { timeout: 2000 });
     expect(screen.getAllByText("Field required").length).toBeGreaterThan(0);
-
-    // Point the stop cue at the memo: the problem goes away.
-    const target = screen.getByLabelText(/Target/) as HTMLSelectElement;
-    const option = [...target.options].find((o) => o.text.includes("House open"))!;
-    fireEvent.change(target, { target: { value: option.value } });
+    fireEvent.change(target, { target: { value } });
     await waitFor(() => expect(screen.getByText(/No problems/)).toBeTruthy(), { timeout: 2000 });
 
     const last = checks[checks.length - 1] as { cue_lists: { cues: { type: string; target?: string; id: string }[] }[] };
