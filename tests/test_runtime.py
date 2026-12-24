@@ -87,6 +87,18 @@ def test_cues_starting_each_other_with_no_delay_are_caught():
         engine.run_until_idle()
 
 
+def test_a_long_show_is_not_a_runaway(monkeypatch):
+    # The guard counts one advance's events: a show that runs for hours, one
+    # cue at a time, never trips it however many events it makes in all.
+    monkeypatch.setattr("cute.runtime.MAX_EVENTS", 20)
+    engine = Engine(_show([{"type": "memo", "id": "m"}]))
+    for t in range(100):
+        engine.advance(float(t))
+        engine.start("m")
+        engine.advance(float(t))
+    assert len(engine.events) > 200
+
+
 def test_second_stop_all_stops_at_once():
     show = _show([{"type": "wait", "id": "a", "duration": 10}])
     engine = Engine(show)

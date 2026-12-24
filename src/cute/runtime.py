@@ -369,6 +369,7 @@ class Engine:
 
     def advance(self, until: float) -> None:
         """Run everything due up to ``until`` (show time), then set the clock there."""
+        first = len(self.events)  # the runaway guard counts this call's events, not the show's
         while self._heap and self._heap[0][0] <= until + 1e-12:
             time, _, timer, generation = heapq.heappop(self._heap)
             if timer.cancelled or (timer.clock is not None and generation != timer.clock.generation):
@@ -376,7 +377,7 @@ class Engine:
             self.now = max(self.now, time)
             timer.cancelled = True
             timer.action()
-            if len(self.events) > MAX_EVENTS:
+            if len(self.events) - first > MAX_EVENTS:
                 raise EngineError("too many events: do cues start each other with no delay?")
         self.now = max(self.now, until)
 
