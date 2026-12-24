@@ -27,8 +27,8 @@ def _close(expected, actual) -> bool:
 
 
 def _matches(expected: dict, actual: dict) -> bool:
-    """Same event; for "values" events only the values the case gives are compared."""
-    if expected.get("event") == "values":
+    """Same event; for "values" and "look" events only the values the case gives are compared."""
+    if expected.get("event") in ("values", "look"):
         return all(k in actual and _close(v, actual[k]) for k, v in expected.items())
     return set(expected) == set(actual) and all(_close(v, actual[k]) for k, v in expected.items())
 
@@ -87,6 +87,18 @@ def test_cues_starting_each_other_with_no_delay_are_caught():
         engine.run_until_idle()
 
 
+def test_a_long_show_is_not_a_runaway(monkeypatch):
+    # The guard counts one advance's events: a show that runs for hours, one
+    # cue at a time, never trips it however many events it makes in all.
+    monkeypatch.setattr("cute.runtime.MAX_EVENTS", 20)
+    engine = Engine(_show([{"type": "memo", "id": "m"}]))
+    for t in range(100):
+        engine.advance(float(t))
+        engine.start("m")
+        engine.advance(float(t))
+    assert len(engine.events) > 200
+
+
 def test_second_stop_all_stops_at_once():
     show = _show([{"type": "wait", "id": "a", "duration": 10}])
     engine = Engine(show)
@@ -111,6 +123,27 @@ def test_stopping_a_fade_leaves_the_level_where_it_got_to():
     engine.stop("f")
     engine.advance(3)
     assert engine.values("a")["level"] == pytest.approx(-10)
+
+
+def test_a_group_fade_moves_pictures_and_sounds():
+    show = _show([
+        {"type": "group", "id": "g", "mode": "timeline", "cues": [
+            {"type": "image", "id": "i", "file": "a.png"},
+            {"type": "audio", "id": "a", "file": "a.wav"},
+        ]},
+        {"type": "fade", "id": "f", "target": "g", "duration": 1, "opacity": 0, "level": -20,
+         "stop_target_when_done": True},
+    ])
+    engine = Engine(show, media={"a.wav": MediaInfo(10)})
+    engine.start("g")
+    engine.advance(1)
+    engine.start("f")
+    engine.advance(1.5)
+    assert engine.look("i")["opacity"] == pytest.approx(50)
+    assert engine.values("a")["level"] == pytest.approx(-10)
+    assert engine.look("a") is None and engine.values("i") is None
+    engine.advance(2)
+    assert engine.active() == []
 
 
 def test_pausing_a_rate_fade_holds_the_rate_it_had():

@@ -42,7 +42,7 @@ from cute.model.cues import (
 from cute.model.lighting import LightCue
 from cute.model.show import CueList
 from cute.model.triggers import CueEvent, CueTrigger, HotkeyTrigger, Retrigger, normalize_key
-from cute.model.video import ImageCue, VideoCue
+from cute.model.video import ImageCue, VideoCue, VisualCue
 
 INF = math.inf
 FLOOR_DB = -120.0
@@ -84,6 +84,15 @@ def shape_integral(curve: FadeCurve, p: float) -> float:
 
 def _db(value: float) -> float:
     return FLOOR_DB if value == -INF else value
+
+
+PICTURE_KEYS = ("opacity", "position.x", "position.y", "scale.x", "scale.y", "rotation")
+"""The values a picture fade moves (§4.2)."""
+
+
+def _is_level(key: str) -> bool:
+    """Whether a value is a level in dB (faded in dB, -inf at the floor)."""
+    return key in ("level", "panic", "retrigger") or key.startswith("outputs.")
 
 
 # --- Clocks and timers -------------------------------------------------------
@@ -369,6 +378,7 @@ class Engine:
 
     def advance(self, until: float) -> None:
         """Run everything due up to ``until`` (show time), then set the clock there."""
+        first = len(self.events)  # the runaway guard counts this call's events, not the show's
         while self._heap and self._heap[0][0] <= until + 1e-12:
             time, _, timer, generation = heapq.heappop(self._heap)
             if timer.cancelled or (timer.clock is not None and generation != timer.clock.generation):
@@ -376,7 +386,7 @@ class Engine:
             self.now = max(self.now, time)
             timer.cancelled = True
             timer.action()
-            if len(self.events) > MAX_EVENTS:
+            if len(self.events) - first > MAX_EVENTS:
                 raise EngineError("too many events: do cues start each other with no delay?")
         self.now = max(self.now, until)
 
@@ -426,6 +436,21 @@ class Engine:
             "envelope": envelope,
             "position": self._position(run, now),
             "gains": gains,
+        }
+
+    def look(self, cue_id: str) -> dict[str, Any] | None:
+        """A picture's look now: its visual fields as fades have moved them,
+        with fade_in / fade_out on its opacity (§4.2). None unless it's a
+        video or image cue past its pre-wait."""
+        run = self._runs.get(cue_id)
+        if run is None or "opacity" not in run.params:
+            return None
+        p = {k: run.params[k].at(self.now) for k in PICTURE_KEYS}
+        return {
+            "opacity": min(max(p["opacity"] * self._picture_envelope(run), 0.0), 100.0),
+            "position": {"x": p["position.x"], "y": p["position.y"]},
+            "scale": {"x": p["scale.x"], "y": p["scale.y"]},
+            "rotation": p["rotation"],
         }
 
     # --- internals: scheduling
@@ -557,11 +582,14 @@ class Engine:
                 end_after(0)
         elif isinstance(cue, PlaybackCue):
             self._start_sound(run, cue)
+            if isinstance(cue, VisualCue):
+                self._start_picture(run, cue)
             if isinstance(cue, VideoCue) and cue.hold_last_frame:
                 if run.end_timer:
                     run.end_timer.cancel()
                 run.end_timer = None
         elif isinstance(cue, ImageCue):
+            self._start_picture(run, cue)
             end_after(INF if cue.duration is None else cue.duration)
         elif isinstance(cue, LightCue):
             up = cue.duration if cue.up is None else cue.up
@@ -875,6 +903,33 @@ class Engine:
                 db += FLOOR_DB * (1 - shape(FadeCurve.S_CURVE, left / cue.fade_out))
         return -INF if db <= FLOOR_DB else db
 
+    # --- internals: pictures (§4.2)
+
+    def _start_picture(self, run: Run, cue: VisualCue) -> None:
+        values = (cue.opacity if cue.armed else 0.0,  # disarmed: unseen, same timing
+                  cue.position.x, cue.position.y, cue.scale.x, cue.scale.y, cue.rotation)
+        for key, value in zip(PICTURE_KEYS, values, strict=True):
+            run.params[key] = Param(value)
+
+    def _picture_envelope(self, run: Run) -> float:
+        """fade_in / fade_out on a picture: a factor on its opacity, 0-1 (§4.2)."""
+        cue = run.cue
+        assert isinstance(cue, VisualCue)
+        played = run.clock.local(self.now) - cue.pre_wait
+        k = 1.0
+        if cue.fade_in and played < cue.fade_in:
+            k *= shape(FadeCurve.S_CURVE, played / cue.fade_in)
+        looped = isinstance(cue, VideoCue) and cue.loop
+        if cue.fade_out and not looped:
+            if run.sound is not None:
+                left = self._remaining(run)
+            else:
+                assert isinstance(cue, ImageCue)
+                left = INF if cue.duration is None else cue.duration - played
+            if left < cue.fade_out:
+                k *= shape(FadeCurve.S_CURVE, left / cue.fade_out)
+        return k
+
     def _ramp(self, run: Run, key: str, end: float, curve: FadeCurve, progress: Callable[[float], float],
               fade: Run | None = None, relative: bool = False) -> None:
         param = run.params.get(key)
@@ -890,8 +945,12 @@ class Engine:
         param.settle(self.now)
         start = param.value
         if relative:
-            end = start * end if key == "rate" else start + end
-        param.ramp = Ramp(start, end, curve, progress, db=key != "rate", fade=fade)
+            # Rates and scales multiply; levels (dB), opacity, position and rotation add.
+            multiplies = key == "rate" or key.startswith("scale.")
+            end = start * end if multiplies else start + end
+        if key == "opacity":
+            end = min(max(end, 0.0), 100.0)
+        param.ramp = Ramp(start, end, curve, progress, db=_is_level(key), fade=fade)
         if fade is not None:
             fade.faded.append((run, key))
         if key == "rate":
@@ -918,6 +977,14 @@ class Engine:
             for channel, sources in (send.matrix or {}).items():
                 for file_channel, db in sources.items():
                     changes[f"outputs.{out_id}.matrix.{channel}.{file_channel}"] = db
+        if cue.opacity is not None:
+            changes["opacity"] = cue.opacity
+        if cue.position is not None:
+            changes["position.x"], changes["position.y"] = cue.position.x, cue.position.y
+        if cue.scale is not None:
+            changes["scale.x"], changes["scale.y"] = cue.scale.x, cue.scale.y
+        if cue.rotation is not None:
+            changes["rotation"] = cue.rotation
         relative = cue.mode is FadeMode.RELATIVE
         for target in targets:
             for key, value in changes.items():
@@ -954,7 +1021,7 @@ class Engine:
             cue = self._cue(target)
             run = self._runs.get(target)
             runs = ([run] if run else []) + (self._runs_in(cue) if isinstance(cue, GroupCue) else [])
-        return [r for r in runs if r.sound is not None]
+        return [r for r in runs if r.params]  # with a sound, a picture or both
 
 
 # --- Conformance cases -------------------------------------------------------
@@ -984,6 +1051,9 @@ def _do(engine: Engine, step: Mapping[str, Any]) -> None:
         "playhead": lambda v: [engine.set_playhead(k, c) for k, c in v.items()],
         "probe": lambda cue: engine.events.append(
             {"at": round(engine.now, 9), "cue": cue, "event": "values", **(engine.values(cue) or {})}
+        ),
+        "look": lambda cue: engine.events.append(
+            {"at": round(engine.now, 9), "cue": cue, "event": "look", **(engine.look(cue) or {})}
         ),
     }
     for key, value in step.items():
