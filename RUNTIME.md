@@ -164,18 +164,25 @@ when the cue is stopped. The envelope uses the `s_curve` shape (§4.2).
 
 A fade cue changes the target's current values to new ones over `duration`.
 
-- **What changes.** Only the fields the fade gives: `level` (main level), the
-  levels and matrix entries in `outputs`, and `rate`. Everything else is left
-  as it is. (`opacity`, `position`, `scale`, `rotation`: §9.)
+- **What changes.** Only the fields the fade gives. Sound: `level` (main
+  level), the levels and matrix entries in `outputs`, and `rate`. Picture:
+  `opacity`, `position` and `scale` (each a whole point: both x and y
+  change) and `rotation` (§4.3). Everything else is left as it is. When a
+  group or cue list is faded, each cue gets the fields it has: an audio cue
+  skips the picture fields, an image cue the sound fields.
 - **mode.** `absolute`: fade to the given values. `relative`: fade by the
-  given amounts (dB are added; a rate is multiplied).
+  given amounts. Levels (dB), opacity, position and rotation are added;
+  rate and scale are multiplied.
 - **Shape.** Let *p* run from 0 to 1 across the duration. `linear` uses *p*;
   `s_curve` uses *p² (3 − 2p)*. Levels move in dB, with −inf treated as
-  −120 dB along the way and as silence at the end.
-- **Target.** An audio cue that is active when the fade's action starts. If
-  the target is a group, every audio cue active inside it at that moment (at
-  any depth). If the target is a cue list, every active cue in the list. A
-  target that isn't active is left alone, and the fade still lasts `duration`.
+  −120 dB along the way and as silence at the end. Every other value moves
+  in its own units (opacity in percent, position in pixels, rotation in
+  degrees).
+- **Target.** An audio, video or image cue that is active and past its
+  pre-wait when the fade's action starts. If the target is a group, every
+  such cue active inside it at that moment (at any depth). If the target is
+  a cue list, every such cue in the list. A target that isn't active is left
+  alone, and the fade still lasts `duration`.
 - **Overlap.** If a newer fade changes the same value of the same cue, the
   newer fade takes over from the value at that moment; the older one stops
   changing that value.
@@ -184,6 +191,26 @@ A fade cue changes the target's current values to new ones over `duration`.
 - If the fade cue is stopped, its values stay where they got to.
 - A fade's changes stay with the cue for the rest of that run; the next time
   the cue starts, it starts from its own fields again.
+
+### 4.3 Pictures
+
+A video or image cue's picture has values, as a sound has levels: from its
+action on, its **look** is its `opacity` (0–100), `position`, `scale` and
+`rotation`, starting from its own fields and moved by fade cues (§4.2).
+
+- **Opacity** stays within 0–100: a fade to more than 100, or a relative
+  fade past either end, stops there.
+- **Fade in and out.** `fade_in` takes the picture up from nothing (black)
+  over the first `fade_in` seconds of the action; `fade_out` takes it down
+  to nothing over the last `fade_out` seconds of the final pass (a video)
+  or of `duration` (an image), so that it is gone when the action ends.
+  Both use the `s_curve` shape and multiply the opacity. As for sound,
+  neither applies with `loop`, when the cue is stopped, or (`fade_out`) to
+  an image with no `duration`.
+- A disarmed video or image cue runs with opacity 0: unseen, same timing.
+- Pausing a picture cue freezes its fade in and out; a fade cue moving it
+  freezes only when the fade cue itself is paused (as for sound).
+- How a player draws the look (stages, layers, fit) is §9.
 
 ## 5. Groups
 
@@ -274,9 +301,9 @@ waits on the disk.
   current output over `up` / `down` times. The action lasts
   max(`up`, `down`). Output by Art-Net, sACN or a USB interface.
 - **Video and image** cues: as described in DESIGN.md (stages, displays,
-  layers, fit); `video` cues also have all of §4.1, and with
-  `hold_last_frame` their action lasts until stopped. An image's action
-  lasts `duration`, or until stopped if omitted.
+  layers, fit), with the look of §4.3; `video` cues also have all of §4.1,
+  and with `hold_last_frame` their action lasts until stopped. An image's
+  action lasts `duration`, or until stopped if omitted.
 
 ## 10. Conformance tests
 
@@ -309,10 +336,12 @@ expect:          # every event, in order
   `stop_all`, `key: <hotkey>`, and `probe: <cue>`, which records a sounding
   cue's values as a `values` event: `level`, `rate`, `outputs` (send levels),
   `envelope`, `position` (file seconds played, across passes) and `gains`
-  (`"output.channel": {file channel: dB}`). A case checks only the values it
-  lists.
+  (`"output.channel": {file channel: dB}`); and `look: <cue>`, which records
+  a picture's look (§4.3) as a `look` event: `opacity`, `position: {x, y}`,
+  `scale: {x, y}` and `rotation`. A case checks only the values it lists.
 - **Events:** `start`, `action`, `end` (natural end), `stopped`, `paused`,
-  `resumed`, `playhead` (the list's new playhead cue, or null) and `values`.
+  `resumed`, `playhead` (the list's new playhead cue, or null), `values`
+  and `look`.
 - **Order.** Things due at the same time happen in the order they were
   scheduled, and a script step happens after everything already due at its
   time. Starting a cue schedules its action (even with no pre-wait), then its
@@ -342,3 +371,7 @@ The format didn't state these; they were chosen with QLab's behavior in mind
 6. In a `timeline` group, the cues' own `continue` settings are ignored.
 7. Fades move levels in dB, with −inf as −120 dB along the way.
 8. `fade_out` doesn't apply when a cue is stopped.
+9. Relative fades multiply scale (as they do rate) and add opacity,
+   position and rotation.
+10. `fade_in` and `fade_out` fade a picture through its opacity, with the
+    same `s_curve` as the sound.
