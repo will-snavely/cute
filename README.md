@@ -88,6 +88,12 @@ above the cue list, then **Browse…** on a cue's file field. Paths are
 saved relative to the show file, under the show's media folder
 (`media_dir`). The browser only reads file names; nothing is uploaded.
 
+A **script** cue holds a short Luau program that drives the show when it
+runs ([RUNTIME.md](RUNTIME.md) §4.4); players run it, not the web app.
+Use **Insert cue id…** under the code to put a cue's id in by name; the
+cues a script names are listed by label below it, and an id that isn't
+in the show is a warning.
+
 **Local, with a Python server:**
 
 ```sh

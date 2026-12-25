@@ -19,6 +19,7 @@ export const CUE_TYPES = [
   "start",
   "stop",
   "pause",
+  "script",
   "wait",
   "group",
 ] as const;

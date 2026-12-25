@@ -2,6 +2,7 @@ import { dump as dumpYaml, load as loadYaml } from "js-yaml";
 import { useEffect, useState } from "react";
 import { parseInput, type Field, type FieldKind } from "../schema";
 import type { FileStatus } from "../media";
+import { CodeInput } from "./CodeInput";
 import { ColorInput } from "./ColorInput";
 import { LevelsEditor } from "./LevelsEditor";
 import { SourceInput, type PickedFile } from "./SourceInput";
@@ -47,7 +48,7 @@ export function ObjectForm({ fields, value, onChange, issues = [], cueOptions = 
       {fields.map((field) => {
         const fieldIssues = issues.filter((i) => i.field === field.key);
         // Controls made of several buttons can't sit in a <label>: a click on the label would press the first one.
-        const Wrapper = ["color", "levels", "source"].includes(field.kind.kind) ? "div" : "label";
+        const Wrapper = ["color", "levels", "source", "code"].includes(field.kind.kind) ? "div" : "label";
         return (
           <Wrapper
             key={field.key}
@@ -134,6 +135,8 @@ function FieldInput({ field, value, onChange, cueOptions, media, lighting }: Inp
     }
     case "yaml":
       return <YamlInput value={value} onChange={onChange} />;
+    case "code":
+      return <CodeInput value={value} onChange={onChange} cueOptions={cueOptions} />;
     case "color":
       return <ColorInput value={value} onChange={onChange} />;
     case "source":

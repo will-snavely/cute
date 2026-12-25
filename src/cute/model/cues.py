@@ -7,6 +7,7 @@ and adding it to ``Cue``.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Iterator
 from enum import StrEnum
 from typing import Annotated, Literal
@@ -107,6 +108,17 @@ class ScriptLanguage(StrEnum):
 SCRIPT_MAX_LENGTH = 65536
 """The longest a script's code may be, in characters."""
 
+_LUA_ARG = r"""(?:"(?P<{n}d>[^"\\\n]*)"|'(?P<{n}s>[^'\\\n]*)')"""
+_LUA_SCAN = re.compile(
+    r"--\[(?P<c>=*)\[.*?\](?P=c)\]"  # a long comment
+    r"|--[^\n]*"  # a comment
+    r"|\[(?P<l>=*)\[.*?\](?P=l)\]"  # a long string
+    r"|(?<![\w.:])show\s*\.\s*(?P<fn>\w+)\s*\(\s*" + _LUA_ARG.format(n="a")
+    + r"(?:\s*,\s*" + _LUA_ARG.format(n="b") + r")?"
+    r"""|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'""",  # any other string
+    re.DOTALL,
+)
+
 
 class ScriptCue(CueBase):
     """Runs a short script that drives the show (RUNTIME.md §4.4).
@@ -127,6 +139,22 @@ class ScriptCue(CueBase):
         "show.go(list), show.start(id), show.stop(id), show.pause(id), show.resume(id), "
         "show.standby(list, cue), show.state(id), show.cues(id), show.log(...).",
     )
+
+    def show_calls(self) -> list[tuple[str, tuple[str, ...]]]:
+        """The ``show`` calls whose first arguments are plain string literals:
+        ``(function, (id, ...))``, in order. Comments and other strings are
+        skipped; ids built at run time can't be seen."""
+        found: list[tuple[str, tuple[str, ...]]] = []
+        for m in _LUA_SCAN.finditer(self.code):
+            if m.group("fn") is None:
+                continue  # a comment or a string
+            args = tuple(
+                v for v in (m.group("ad") if m.group("ad") is not None else m.group("as"),
+                            m.group("bd") if m.group("bd") is not None else m.group("bs"))
+                if v is not None
+            )
+            found.append((m.group("fn"), args))
+        return found
 
 
 class GroupMode(StrEnum):

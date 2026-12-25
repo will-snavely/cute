@@ -10,7 +10,7 @@ from pydantic import Field, ValidationInfo, model_validator
 
 from cute.model.audio import AudioSetup, PlaybackCue
 from cute.model.base import ContinueMode, CueBase, CuteModel, new_id
-from cute.model.cues import Cue, FadeCue, GroupCue, iter_cues
+from cute.model.cues import Cue, FadeCue, GroupCue, ScriptCue, iter_cues
 from cute.model.lighting import LightCue, Rig
 from cute.model.media import DEFAULT_MEDIA_DIR, FolderFile, FolderName, GoogleDriveFolder, MediaCue
 from cute.model.triggers import CueTrigger, TimecodeSettings, TimecodeTrigger, timecode_frames
@@ -123,7 +123,7 @@ class Show(CuteModel):
 
     def warning_issues(self) -> list[Issue]:
         """Things that are allowed but probably mistakes."""
-        return self._trigger_loops() + self._light_warnings()
+        return self._trigger_loops() + self._light_warnings() + self._script_warnings()
 
     def problems(self) -> list[str]:
         """The messages of ``issues()``."""
@@ -282,6 +282,44 @@ class Show(CuteModel):
                 for target, attribute in unsupported(self.rig, cue):
                     warnings.append(
                         Issue(f"{cue.label()} sets {attribute} on {target!r}, which has no {attribute}", cue.id, "levels")
+                    )
+        return warnings
+
+    def _script_warnings(self) -> list[Issue]:
+        """Ids a script names in a ``show`` call that aren't there (they'd be errors when it runs)."""
+        lists = {cl.id for cl in self.cue_lists}
+        cues = {cue.id: cue for cue in self.walk()}
+        groups = {id for id, cue in cues.items() if isinstance(cue, GroupCue)}
+        list_of = {cue.id: cl.id for cl in self.cue_lists for cue in cl.walk()}
+        wants = {  # function -> (what it takes, the ids that fit)
+            "go": ("cue list", lists),
+            "start": ("cue or cue list", lists | cues.keys()),
+            "stop": ("cue or cue list", lists | cues.keys()),
+            "pause": ("cue or cue list", lists | cues.keys()),
+            "resume": ("cue or cue list", lists | cues.keys()),
+            "state": ("cue", cues.keys()),
+            "cues": ("group or cue list", lists | groups),
+        }
+        warnings: list[Issue] = []
+        for cue in self.walk():
+            if not isinstance(cue, ScriptCue):
+                continue
+            for fn, args in cue.show_calls():
+                if fn == "standby":
+                    checks = [("cue list", lists), ("cue", cues.keys())]
+                elif fn in wants:
+                    checks = [wants[fn]]
+                else:
+                    continue
+                for id, (what, fits) in zip(args, checks):
+                    if id not in fits:
+                        warnings.append(
+                            Issue(f"{cue.label()}: show.{fn} names {id!r}, which is no {what}", cue.id, "code")
+                        )
+                if fn == "standby" and len(args) == 2 and args[0] in lists and args[1] in cues \
+                        and list_of[args[1]] != args[0]:
+                    warnings.append(
+                        Issue(f"{cue.label()}: show.standby puts {args[1]!r} on a list it isn't in", cue.id, "code")
                     )
         return warnings
 

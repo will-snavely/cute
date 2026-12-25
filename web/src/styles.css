@@ -227,6 +227,19 @@ table.cues { width: 100%; border-collapse: collapse; }
 .type-stop, .type-pause { border-left-color: #ff6b6b; }
 .type-start { border-left-color: #7be0d0; }
 .type-light { border-left-color: #ffe066; }
+.type-script { border-left-color: #9aa5ff; }
+
+/* Script cue code */
+textarea.code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.45; tab-size: 2; white-space: pre; overflow-x: auto; }
+.code-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.85em; }
+.code-tools select { max-width: 16rem; }
+.code-names { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; font-size: 0.85em; }
+.code-name { padding: 0 0.4rem; border-radius: 3px; background: var(--panel-2); }
+.code-help { font-size: 0.85em; }
+.code-help summary { cursor: pointer; color: var(--muted); }
+.code-help dl { margin: 0.4rem 0 0; display: grid; gap: 0.2rem; }
+.code-help dl > div { display: grid; grid-template-columns: minmax(9rem, auto) 1fr; gap: 0.6rem; }
+.code-help dd { margin: 0; color: var(--muted); }
 
 /* Light cue levels */
 .levels { display: flex; flex-direction: column; gap: 0.5rem; }

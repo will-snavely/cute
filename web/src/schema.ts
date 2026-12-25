@@ -13,6 +13,7 @@ export type FieldKind =
   | { kind: "color" } // a cue color: a QLab color name or #rrggbb
   | { kind: "levels" } // a light cue's levels, edited against the rig
   | { kind: "source" } // where a media cue's file is downloaded from: a URL or a Drive file
+  | { kind: "code" } // a script cue's code
   | { kind: "yaml" }; // anything structured: edited as YAML text
 
 export interface Field {
@@ -25,7 +26,7 @@ export interface Field {
 }
 
 const HIDDEN = new Set(["type", "cues"]);
-const FIRST = ["number", "name", "id", "target", "levels", "file", "source", "notes"];
+const FIRST = ["number", "name", "id", "target", "levels", "file", "source", "code", "notes"];
 
 function resolve(schema: JsonSchema, root: JsonSchema): JsonSchema {
   let s = schema;
@@ -62,6 +63,7 @@ export function fieldKind(key: string, schema: JsonSchema, root: JsonSchema): Fi
   if (key === "color") return { kind: "color" };
   if (key === "levels") return { kind: "levels" };
   if (key === "source") return { kind: "source" };
+  if (key === "code") return { kind: "code" };
   const s = nonNull(schema, root);
   if (Array.isArray(s.enum)) return { kind: "enum", options: s.enum };
   const types = scalarTypes(s);

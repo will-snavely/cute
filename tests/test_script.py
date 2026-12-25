@@ -61,7 +61,50 @@ def test_qlc_export_leaves_it_out_with_a_note():
     assert any("script cues aren't exported to QLC+" in w for w in export.warnings)
 
 
-# --- The sandbox (cute.script) ---------------------------------------------------
+def test_show_calls_skip_comments_and_other_strings():
+    cue = ScriptCue(id="s", code="\n".join([
+        'show.start("a")',
+        "-- show.start(\"in a comment\")",
+        "--[[ show.stop('in a long comment') ]]",
+        'local s = "show.go(\'in a string\')"',
+        "show.standby('main', \"b\")",
+        "show.standby(\"main\", nil)",
+        "show.start(id)",
+        "myshow.start('not show')",
+        "show . stop ( 'c' )",
+    ]))
+    assert cue.show_calls() == [
+        ("start", ("a",)), ("standby", ("main", "b")), ("standby", ("main",)), ("stop", ("c",)),
+    ]
+
+
+def test_ids_a_script_names_that_arent_there_are_warnings():
+    s = Show.model_validate({"cute": 1, "cue_lists": [
+        {"id": "main", "cues": [
+            {"type": "script", "id": "s", "number": 1, "code": "\n".join([
+                'show.start("a") show.start("main") show.state("g")',  # all fine
+                'show.go("a")',  # a cue, not a list
+                'show.start("nope")',
+                'show.cues("a")',  # not a group
+                'show.standby("main", "x")',  # x is on the other list
+                'show.standby("main", "a")',  # fine
+            ])},
+            {"type": "memo", "id": "a"},
+            {"type": "group", "id": "g", "cues": []},
+        ]},
+        {"id": "other", "cues": [{"type": "memo", "id": "x"}]},
+    ]})
+    warnings = [w for w in s.warning_issues() if w.cue_id == "s"]
+    assert [w.field for w in warnings] == ["code"] * 4
+    assert [w.message for w in warnings] == [
+        "cue 1: show.go names 'a', which is no cue list",
+        "cue 1: show.start names 'nope', which is no cue or cue list",
+        "cue 1: show.cues names 'a', which is no group or cue list",
+        "cue 1: show.standby puts 'x' on a list it isn't in",
+    ]
+
+
+# --- The sandbox (cute.script)---------------------------------------------------
 
 
 class Host:
