@@ -23,6 +23,7 @@ from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from cute import script
 from cute.model import Show
 from cute.model.audio import PlaybackCue, default_matrix
 from cute.model.base import ContinueMode
@@ -244,6 +245,8 @@ class Engine:
         self.show = show
         self.now = 0.0
         self.events: list[dict[str, Any]] = []
+        self.errors: list[dict[str, Any]] = []
+        """Script errors (§4.4): ``{"at", "cue", "message"}``, each also an ``error`` event."""
         self.panic_time = panic_time
         self._media = media
         self._random = random.Random(seed)
@@ -276,10 +279,17 @@ class Engine:
                 elif isinstance(trigger, HotkeyTrigger):
                     self._hotkeys.setdefault(trigger.key, []).append(cue.id)
 
-        # Every sound's length is needed up front (preflight, §8).
+        # Every sound's length is needed up front, and every script must compile (preflight, §8).
         for cue in show.walk():
             if isinstance(cue, PlaybackCue):
                 self._media_info(cue)
+            elif isinstance(cue, ScriptCue):
+                try:
+                    problem = script.check(cue.code, cue.label())
+                except script.ScriptError as e:
+                    raise EngineError(str(e)) from None
+                if problem:
+                    raise EngineError(f"the script doesn't compile: {problem}")
 
     def _index(self, cues: list[Cue], list_id: str, parent: GroupCue | None) -> None:
         for cue in cues:
@@ -567,8 +577,10 @@ class Engine:
         if isinstance(cue, (MemoCue,)):
             end_after(0)
         elif isinstance(cue, ScriptCue):
-            # The reference engine doesn't run scripts yet (§4.4): the cue lasts 0 like a memo.
-            end_after(0)
+            if armed:
+                self._run_script(cue)
+            if self._runs.get(run.id) is run:  # the script may have stopped or restarted its own cue
+                end_after(0)
         elif isinstance(cue, WaitCue):
             end_after(cue.duration)
         elif isinstance(cue, (StartCue, StopCue, PauseCue)):
@@ -601,6 +613,14 @@ class Engine:
             end_after(max(up, down))
         else:  # pragma: no cover - every cue type is handled above
             end_after(0)
+
+    def _run_script(self, cue: ScriptCue) -> None:
+        """Run a script cue's script (§4.4). An error ends the script, not the show."""
+        try:
+            script.run(cue.code, cue.label(), _ScriptHost(self, cue))
+        except script.ScriptError as e:
+            self.errors.append({"at": round(self.now, 9), "cue": cue.id, "message": str(e)})
+            self._emit("error", cue=cue.id)
 
     def _end(self, run: Run) -> None:
         """A run's natural end."""
@@ -1029,6 +1049,69 @@ class Engine:
 
 
 # --- Conformance cases -------------------------------------------------------
+
+
+class _ScriptHost:
+    """The ``show`` table of a script cue's run (RUNTIME.md §4.4)."""
+
+    def __init__(self, engine: Engine, cue: ScriptCue) -> None:
+        self.engine = engine
+        self.cue = cue
+
+    def _list(self, id: str) -> str:
+        if id not in self.engine._lists:
+            raise script.ScriptError(f"no cue list {id!r}")
+        return id
+
+    def _target(self, id: str) -> str:
+        if id not in self.engine._lists and id not in self.engine._cues:
+            raise script.ScriptError(f"no cue or cue list {id!r}")
+        return id
+
+    def go(self, list_id: str) -> None:
+        self.engine.go(self._list(list_id))
+
+    def start(self, id: str) -> None:
+        self.engine.start(self._target(id))
+
+    def stop(self, id: str) -> None:
+        self.engine.stop(self._target(id))
+
+    def pause(self, id: str) -> None:
+        self.engine.pause(self._target(id))
+
+    def resume(self, id: str) -> None:
+        self.engine.resume(self._target(id))
+
+    def standby(self, list_id: str, cue_id: str | None) -> None:
+        self._list(list_id)
+        if cue_id is not None and self.engine._list_of.get(cue_id) != list_id:
+            raise script.ScriptError(f"no cue {cue_id!r} in cue list {list_id!r}")
+        self.engine.set_playhead(list_id, cue_id)
+
+    def state(self, id: str) -> str:
+        if id not in self.engine._cues:
+            raise script.ScriptError(f"no cue {id!r}")
+        run = self.engine._runs.get(id)
+        if run is None:
+            return "idle"
+        if run.clock.paused:
+            return "paused"
+        return "running" if run.acting else "waiting"
+
+    def cues(self, id: str) -> list[str]:
+        if id in self.engine._lists:
+            return [c.id for c in self.engine._lists[id].cues]
+        cue = self.engine._cues.get(id)
+        if not isinstance(cue, GroupCue):
+            raise script.ScriptError(f"no group or cue list {id!r}")
+        return [c.id for c in cue.cues]
+
+    def log(self, text: str) -> None:
+        self.engine._emit("log", cue=self.cue.id, text=text)
+
+    def random(self) -> float:
+        return self.engine._random.random()
 
 
 def run_case(case: Mapping[str, Any]) -> list[dict[str, Any]]:

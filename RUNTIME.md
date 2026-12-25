@@ -234,6 +234,12 @@ calls are made, as if a start, stop or pause cue had run at that moment
 `show.go` and `show.standby` do. A disarmed script cue doesn't run its
 script.
 
+A cue that a script starts gets to its action after the script has
+finished, even with no pre-wait (starting a cue schedules its action,
+§10), so `show.state` says `"waiting"` for it until then. If the script
+stops or restarts its own cue, its run ends there as any stopped cue's
+does.
+
 **What a script can call** is the `show` table:
 
 | call                      | does                                                        |
@@ -248,7 +254,10 @@ script.
 | `show.cues(id)`           | the ids of a group's or list's cues, in order (a new table) |
 | `show.log(...)`           | writes its arguments to the player's log; `print` does too  |
 
-- `math.random` uses the player's random generator.
+- `math.random` uses the player's random generator; there is no
+  `math.randomseed`.
+- `show.state` takes a cue or group; `show.cues` a group or cue list. A
+  cue id is a string; anything else is an error.
 - Besides `show`, a script has only these: `assert`, `error`, `ipairs`,
   `next`, `pairs`, `pcall`, `xpcall`, `select`, `tonumber`, `tostring`,
   `type`, `unpack`, `rawequal`, `rawget`, `rawset`, `rawlen`,
@@ -407,7 +416,10 @@ expect:          # every event, in order
   `scale: {x, y}` and `rotation`. A case checks only the values it lists.
 - **Events:** `start`, `action`, `end` (natural end), `stopped`, `paused`,
   `resumed`, `playhead` (the list's new playhead cue, or null), `values`
-  and `look`.
+  and `look`; and for script cues, `log` (`text`: what `show.log` or
+  `print` wrote, its arguments joined by tabs) and `error` (the script
+  failed or reached a limit; the message isn't compared, since it differs
+  between players).
 - **Order.** Things due at the same time happen in the order they were
   scheduled, and a script step happens after everything already due at its
   time. Starting a cue schedules its action (even with no pre-wait), then its
@@ -420,7 +432,14 @@ expect:          # every event, in order
   (for `start_random`) and `panic_time`.
 - **Script cues** in cases use only the part of Luau that is also Lua 5.1,
   and their outcomes don't depend on `math.random`, whose generator this
-  document doesn't name.
+  document doesn't name. They log only strings and whole numbers (Lua 5.1
+  and Luau write other numbers differently).
+- The reference engine runs scripts with Lua 5.1 (`cute.script`, through
+  lupa: `pip install 'cute[script]'`), in the sandbox of §4.4: a new Lua
+  state per run capped at 16 MB, the allowlist only, and a budget of 2
+  million instructions, enforced in the script's own coroutine so `pcall`
+  can't outlast it. It lacks `utf8` and `bit32` and Luau's syntax, and it
+  refuses a show whose script doesn't compile as Lua 5.1.
 - `cute.runtime` is the reference engine: `run_case()` runs a case, and
   `tests/test_runtime.py` checks every case with it. The expected events in
   the cases were worked out by hand from this document, not copied from the

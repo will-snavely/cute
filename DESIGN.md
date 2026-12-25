@@ -447,8 +447,12 @@ plain random pick is already `start_random`.
 - **Later, separately:** actions outside the player (a command, an HTTP
   call) mapped by name on each machine, like the device patch, so the show
   file only ever names an action and never holds one.
-- Stages: format and spec (done), reference engine and conformance cases,
-  web editor, cute-player.
+- Stages: format and spec (done), reference engine and conformance cases
+  (done: `cute/script.py`, cases 20-22), web editor, cute-player.
+- In cute-player (mlua, Luau): a new `Lua` per run with the same allowlist
+  (Luau's `sandbox()` plus removing what §4.4 leaves out), a memory limit,
+  and `set_interrupt` counting work. The `show` callbacks go through the
+  runner, as start/stop cues do.
 
 ## Planned
 - **QLab adapter** builds a list of operations (create cue, set property),
@@ -468,8 +472,8 @@ plain random pick is already `start_random`.
    export. **Done; waiting on testing with a real QLab.**
 3a. Web app skeleton: API, cue list, inspector, Drive and local files, QLab
    export. **Done; Google sign-in untested with a real Google project.**
-3b. Script cues (Luau): format and spec. **Done.** Next: the reference
-   engine runs them, then the web editor and cute-player.
+3b. Script cues (Luau): format, spec, reference engine (Lua 5.1 sandbox)
+   and conformance cases. **Done.** Next: the web editor, then cute-player.
 4. More targets. Candidates: ETC Eos (ASCII/CSV import, OSC; testable on
    Windows with Eos Nomad), USITT ASCII, grandMA3, Show Cue Systems
    (XML, Windows), Linux Show Player (JSON), and paperwork (CSV, PDF/HTML
