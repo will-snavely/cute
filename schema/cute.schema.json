@@ -485,6 +485,7 @@
                 "light": "#/$defs/LightCue",
                 "memo": "#/$defs/MemoCue",
                 "pause": "#/$defs/PauseCue",
+                "script": "#/$defs/ScriptCue",
                 "start": "#/$defs/StartCue",
                 "stop": "#/$defs/StopCue",
                 "video": "#/$defs/VideoCue",
@@ -525,6 +526,9 @@
               },
               {
                 "$ref": "#/$defs/LightCue"
+              },
+              {
+                "$ref": "#/$defs/ScriptCue"
               }
             ]
           },
@@ -1299,6 +1303,7 @@
                 "light": "#/$defs/LightCue",
                 "memo": "#/$defs/MemoCue",
                 "pause": "#/$defs/PauseCue",
+                "script": "#/$defs/ScriptCue",
                 "start": "#/$defs/StartCue",
                 "stop": "#/$defs/StopCue",
                 "video": "#/$defs/VideoCue",
@@ -1339,6 +1344,9 @@
               },
               {
                 "$ref": "#/$defs/LightCue"
+              },
+              {
+                "$ref": "#/$defs/ScriptCue"
               }
             ]
           },
@@ -2558,6 +2566,172 @@
       },
       "title": "Scale",
       "type": "object"
+    },
+    "ScriptCue": {
+      "additionalProperties": false,
+      "description": "Runs a short script that drives the show (RUNTIME.md \u00a74.4).\n\nA script can do only what the operator's controls and other cues can:\nGO, start, stop, pause and resume cues, move a playhead, and ask what\nis running, with ``math.random`` for chance. It has no files, network,\nclock or programs, runs in no show time, and is cut off if it runs\ntoo long.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "description": "Stable id used by references.",
+          "minLength": 1,
+          "pattern": "^\\S+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "number": {
+          "default": "",
+          "description": "The number the operator sees, e.g. \"12\" or \"12.5\". Quote numbers like \"1.10\" so YAML keeps the trailing zero.",
+          "title": "Number",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A color name or #rrggbb. QLab only has named colors: berry, blue, crimson, cyan, forest, gray, green, hot pink, indigo, lavender, magenta, midnight, olive, orange, peach, plum, purple, red, sky blue, yellow.",
+          "title": "Color"
+        },
+        "armed": {
+          "default": true,
+          "title": "Armed",
+          "type": "boolean"
+        },
+        "flagged": {
+          "default": false,
+          "title": "Flagged",
+          "type": "boolean"
+        },
+        "pre_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Delay between the cue starting and it taking effect.",
+          "title": "Pre Wait"
+        },
+        "post_wait": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "With continue: how long until the next cue starts, counted from this cue's start (auto_continue) or end (auto_follow).",
+          "title": "Post Wait"
+        },
+        "continue": {
+          "$ref": "#/$defs/ContinueMode",
+          "default": "none"
+        },
+        "triggers": {
+          "description": "Other things that start this cue; any one is enough.",
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "cue": "#/$defs/CueTrigger",
+                "hotkey": "#/$defs/HotkeyTrigger",
+                "midi": "#/$defs/MidiTrigger",
+                "osc": "#/$defs/OscTrigger",
+                "timecode": "#/$defs/TimecodeTrigger",
+                "wall_clock": "#/$defs/WallClockTrigger"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/HotkeyTrigger"
+              },
+              {
+                "$ref": "#/$defs/MidiTrigger"
+              },
+              {
+                "$ref": "#/$defs/TimecodeTrigger"
+              },
+              {
+                "$ref": "#/$defs/WallClockTrigger"
+              },
+              {
+                "$ref": "#/$defs/OscTrigger"
+              },
+              {
+                "$ref": "#/$defs/CueTrigger"
+              }
+            ]
+          },
+          "title": "Triggers",
+          "type": "array"
+        },
+        "retrigger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Retrigger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What happens if the cue is started while running. The tool's default if omitted."
+        },
+        "type": {
+          "const": "script",
+          "default": "script",
+          "title": "Type",
+          "type": "string"
+        },
+        "language": {
+          "$ref": "#/$defs/ScriptLanguage",
+          "default": "luau"
+        },
+        "code": {
+          "default": "",
+          "description": "The script. It sees the show through the `show` table: show.go(list), show.start(id), show.stop(id), show.pause(id), show.resume(id), show.standby(list, cue), show.state(id), show.cues(id), show.log(...).",
+          "maxLength": 65536,
+          "title": "Code",
+          "type": "string"
+        }
+      },
+      "title": "ScriptCue",
+      "type": "object"
+    },
+    "ScriptLanguage": {
+      "enum": [
+        "luau"
+      ],
+      "title": "ScriptLanguage",
+      "type": "string"
     },
     "Send": {
       "additionalProperties": false,

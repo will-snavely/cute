@@ -99,6 +99,36 @@ class FadeCue(TargetingCue):
         return any(v is not None for v in (self.opacity, self.position, self.scale, self.rotation))
 
 
+class ScriptLanguage(StrEnum):
+    LUAU = "luau"
+    """Luau (https://luau.org), the sandboxed dialect of Lua."""
+
+
+SCRIPT_MAX_LENGTH = 65536
+"""The longest a script's code may be, in characters."""
+
+
+class ScriptCue(CueBase):
+    """Runs a short script that drives the show (RUNTIME.md §4.4).
+
+    A script can do only what the operator's controls and other cues can:
+    GO, start, stop, pause and resume cues, move a playhead, and ask what
+    is running, with ``math.random`` for chance. It has no files, network,
+    clock or programs, runs in no show time, and is cut off if it runs
+    too long.
+    """
+
+    type: Literal["script"] = "script"
+    language: ScriptLanguage = ScriptLanguage.LUAU
+    code: str = Field(
+        "",
+        max_length=SCRIPT_MAX_LENGTH,
+        description="The script. It sees the show through the `show` table: "
+        "show.go(list), show.start(id), show.stop(id), show.pause(id), show.resume(id), "
+        "show.standby(list, cue), show.state(id), show.cues(id), show.log(...).",
+    )
+
+
 class GroupMode(StrEnum):
     TIMELINE = "timeline"
     """Start all children at once, each offset by its own pre-wait."""
@@ -122,7 +152,7 @@ class GroupCue(CueBase):
 
 Cue = Annotated[
     MemoCue | WaitCue | StartCue | StopCue | PauseCue | GroupCue | AudioCue | VideoCue | ImageCue | FadeCue
-    | LightCue,
+    | LightCue | ScriptCue,
     Field(discriminator="type"),
 ]
 """Any cue."""

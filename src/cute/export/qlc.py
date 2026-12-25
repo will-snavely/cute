@@ -53,7 +53,7 @@ from cute.model import (
     StopCue,
     VisualCue,
 )
-from cute.model.cues import Cue
+from cute.model.cues import Cue, ScriptCue
 from cute.model.lighting import FINE_SUFFIX, Fixture, LightCue, split_address
 
 MANUFACTURER = "cute"
@@ -311,7 +311,7 @@ class _Builder:
                 if isinstance(cue, MediaCue):
                     exported += 1
                     buttons.append((_title(cue), self.media(engine, cue)))
-                elif isinstance(cue, (StartCue, StopCue, PauseCue, FadeCue)):
+                elif isinstance(cue, (StartCue, StopCue, PauseCue, FadeCue, ScriptCue)):
                     self.warn(cue, f"{cue.type} cues aren't exported to QLC+; it was left out")
                 if cue.triggers:
                     kinds = ", ".join(sorted({t.type for t in cue.triggers}))

@@ -48,7 +48,7 @@ from cute.model import (
     WaitCue,
     iter_cues,
 )
-from cute.model.cues import Cue
+from cute.model.cues import Cue, ScriptCue
 from cute.model.lighting import LightCue
 
 SILENT = -math.inf
@@ -412,6 +412,13 @@ class _Builder:
         if isinstance(cue, LightCue):
             self.steps.append(MakeCue(var, "memo"))
             self.warn(cue, "light cues aren't exported to QLab yet; it's a memo cue there, so its number and timing are kept")
+        elif isinstance(cue, ScriptCue):
+            self.steps.append(MakeCue(var, "memo"))
+            self.warn(
+                cue,
+                "QLab can't run cute's Luau scripts; it's a memo cue there, so its number and timing are kept "
+                "(do what the script does with QLab's own cues)",
+            )
         else:
             self.steps.append(MakeCue(var, cue.type))
         self.set(var, "number", cue.number)  # also clears QLab's automatic number

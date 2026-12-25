@@ -418,11 +418,37 @@ and tracking matched.
   button each. Not chaser steps: a chaser stops a step's function when it
   moves on, which would cut the sound. Volume is the level as linear gain.
   Media paths are relative to the workspace's folder.
-- Left out, with notes: start/stop/pause/fade cues, triggers, pre waits,
+- Left out, with notes: start/stop/pause/fade/script cues, triggers, pre waits,
   disarming, playback start/end/rate/routing, video layers and opacity.
   Memos, waits and groups are dropped silently.
 - Later: timeline groups as Shows (tracks), fixture groups, hotkey
   triggers as button keys.
+
+## Scripts
+
+A `script` cue (RUNTIME.md §4.4) runs a short Luau program that drives the
+show: start, stop, pause, GO, standby, read cue states, `math.random`. It's
+for choices made at run time ("play one of these depending on ..."); a
+plain random pick is already `start_random`.
+
+- **Safety first.** A show file is passed around like a document, so a
+  script can do nothing a start, stop or pause cue couldn't: no files,
+  network, processes, clock or player internals, a fresh environment per
+  run, and limits on work and memory. No trust prompt is needed because
+  there is nothing to trust.
+- **Why Luau.** It was made to run untrusted code (Roblox): a small
+  allowlisted library, no `load` or `debug`, interrupts for runaway code,
+  and a Rust embedding (mlua) for cute-player. Lua's syntax is the one
+  show-control people meet elsewhere.
+- **Reference engine.** Python has no Luau binding; lupa's Lua 5.1 runs the
+  shared subset, so conformance cases keep to it (RUNTIME.md §10).
+- **Exports.** QLab: a memo cue (number and waits kept) with a warning.
+  QLC+: left out with a note.
+- **Later, separately:** actions outside the player (a command, an HTTP
+  call) mapped by name on each machine, like the device patch, so the show
+  file only ever names an action and never holds one.
+- Stages: format and spec (done), reference engine and conformance cases,
+  web editor, cute-player.
 
 ## Planned
 - **QLab adapter** builds a list of operations (create cue, set property),
@@ -442,6 +468,8 @@ and tracking matched.
    export. **Done; waiting on testing with a real QLab.**
 3a. Web app skeleton: API, cue list, inspector, Drive and local files, QLab
    export. **Done; Google sign-in untested with a real Google project.**
+3b. Script cues (Luau): format and spec. **Done.** Next: the reference
+   engine runs them, then the web editor and cute-player.
 4. More targets. Candidates: ETC Eos (ASCII/CSV import, OSC; testable on
    Windows with Eos Nomad), USITT ASCII, grandMA3, Show Cue Systems
    (XML, Windows), Linux Show Player (JSON), and paperwork (CSV, PDF/HTML

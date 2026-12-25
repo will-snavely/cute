@@ -35,6 +35,7 @@ from cute.model.cues import (
     GroupMode,
     MemoCue,
     PauseCue,
+    ScriptCue,
     StartCue,
     StopCue,
     WaitCue,
@@ -564,6 +565,9 @@ class Engine:
                 run.timers.append(self._at(run.clock, local + duration, lambda: self._end(run)))
 
         if isinstance(cue, (MemoCue,)):
+            end_after(0)
+        elif isinstance(cue, ScriptCue):
+            # The reference engine doesn't run scripts yet (§4.4): the cue lasts 0 like a memo.
             end_after(0)
         elif isinstance(cue, WaitCue):
             end_after(cue.duration)

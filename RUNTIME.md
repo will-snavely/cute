@@ -109,6 +109,7 @@ How long each action lasts, from action start to end:
 | `fade`   | fades its target (§4.2)                                    | `duration`         |
 | `group`  | starts its cues (§5)                                       | until they're done (§5) |
 | `audio`  | plays its file (§4.1)                                      | the playback (§4.1)|
+| `script` | runs its script (§4.4)                                     | 0                  |
 | `light`, `video`, `image` | see §9                            |                    |
 
 A cue whose action lasts 0 ends at the moment its action starts; its
@@ -212,6 +213,66 @@ action on, its **look** is its `opacity` (0–100), `position`, `scale` and
   freezes only when the fade cue itself is paused (as for sound).
 - How a player draws the look (stages, layers, fit) is §9.
 
+### 4.4 Script cues
+
+A script cue's `code` is a short program in its `language`. The only
+language is `luau` ([Luau](https://luau.org), the sandboxed dialect of Lua).
+A script can drive the show and nothing else: it starts, stops and pauses
+cues as start, stop and pause cues do, and decides which ones at run time.
+
+```yaml
+- type: script
+  id: pick
+  code: |
+    if math.random(2) == 1 then show.start("rain") else show.start("thunder") end
+```
+
+**Running.** At action start the script runs to completion, in no show
+time; the action lasts 0. Each call takes effect at once, in the order the
+calls are made, as if a start, stop or pause cue had run at that moment
+(§6). Starting a cue from a script never moves a playhead; only
+`show.go` and `show.standby` do. A disarmed script cue doesn't run its
+script.
+
+**What a script can call** is the `show` table:
+
+| call                      | does                                                        |
+|---------------------------|-------------------------------------------------------------|
+| `show.go(list)`           | GO on the list (§2)                                         |
+| `show.start(id)`          | starts a cue or list (§6)                                   |
+| `show.stop(id)`           | stops it (§6)                                               |
+| `show.pause(id)`          | pauses it (§6)                                              |
+| `show.resume(id)`         | resumes it if it's paused (§6)                              |
+| `show.standby(list, cue)` | puts the list's playhead on the cue (`nil`: past the end)   |
+| `show.state(id)`          | `"idle"`, `"waiting"` (in its pre-wait), `"running"` or `"paused"` |
+| `show.cues(id)`           | the ids of a group's or list's cues, in order (a new table) |
+| `show.log(...)`           | writes its arguments to the player's log; `print` does too  |
+
+- `math.random` uses the player's random generator.
+- Besides `show`, a script has only these: `assert`, `error`, `ipairs`,
+  `next`, `pairs`, `pcall`, `xpcall`, `select`, `tonumber`, `tostring`,
+  `type`, `unpack`, `rawequal`, `rawget`, `rawset`, `rawlen`,
+  `getmetatable`, `setmetatable`, and the `string`, `table`, `math`,
+  `utf8` and `bit32` libraries.
+- A player must not give a script anything else: no `os`, `io`, `require`,
+  `load`, `loadstring`, `dofile`, `debug`, `getfenv` or `setfenv`, no files,
+  network, processes or environment variables, no clock or date, and no way
+  into the player beyond the `show` table. A show file is data that people
+  pass around; running one must be as safe as playing its sounds.
+- Each run starts in a fresh environment: nothing a script sets is kept for
+  its next run or seen by another script.
+
+**Errors.** An error ends the script where it happens: a Luau error, a call
+with an unknown id or the wrong kind of id (`show.go` on a cue), or a limit
+reached. What the script did before it stands. The player tells the
+operator, naming the cue, and the show goes on.
+
+**Limits.** A player must stop a script that runs too long or uses too much
+memory, and treat it as an error. It should allow about 10 ms of work per
+run (counting instructions instead of time is fine, so that a run is the
+same on every machine) and about 16 MB of memory. Scripts that start each
+other in a loop in no time are caught as any such loop is.
+
 ## 5. Groups
 
 Starting a group runs its pre-wait; its action then starts some of its cues:
@@ -289,7 +350,12 @@ not work as written, before the first GO:
 - every audio device the show routes to is present, with enough channels
   (a player may let the operator map the show's devices to this machine's);
 - any feature the show uses that the player doesn't support (§9, triggers,
-  `preserve_pitch`), naming the cues.
+  `preserve_pitch`, a script `language`), naming the cues;
+- every script compiles (§4.4), naming the cue and line of any error.
+
+A player should also list the show's script cues, so the operator knows
+what in the show decides at run time. Since a script can only drive the
+show (§4.4), a player needn't ask the operator to trust the file.
 
 A player should load the start of every sound ahead of time, so a GO never
 waits on the disk.
@@ -352,6 +418,9 @@ expect:          # every event, in order
   `media: {a.wav: {length: 10, channels: 2}}`, by the cue's file path.
 - Optional: `until` (run no further than this time; default 3600), `seed`
   (for `start_random`) and `panic_time`.
+- **Script cues** in cases use only the part of Luau that is also Lua 5.1,
+  and their outcomes don't depend on `math.random`, whose generator this
+  document doesn't name.
 - `cute.runtime` is the reference engine: `run_case()` runs a case, and
   `tests/test_runtime.py` checks every case with it. The expected events in
   the cases were worked out by hand from this document, not copied from the
@@ -375,3 +444,8 @@ The format didn't state these; they were chosen with QLab's behavior in mind
    position and rotation.
 10. `fade_in` and `fade_out` fade a picture through its opacity, with the
     same `s_curve` as the sound.
+11. Scripts are Luau, run in no show time, and can only drive the show
+    (§4.4). Anything that reaches outside the player (commands, files,
+    network) is left to a later, separate design in which each machine
+    maps names to actions, so that a show file never holds a command.
+12. A script error ends that script only; the show goes on.
