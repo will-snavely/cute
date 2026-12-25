@@ -448,7 +448,8 @@ plain random pick is already `start_random`.
   call) mapped by name on each machine, like the device patch, so the show
   file only ever names an action and never holds one.
 - Stages: format and spec (done), reference engine and conformance cases
-  (done: `cute/script.py`, cases 20-22), web editor (done), cute-player.
+  (done: `cute/script.py`, cases 20-22), web editor (done), cute-player
+  (done).
 - **Web editor:** the code field (`CodeInput`) is monospace, Tab indents
   (Esc first to Tab out), and **Insert cue id…** puts a quoted id in by
   its label, since web ids are UUIDs; the ids a script quotes are listed
@@ -456,10 +457,14 @@ plain random pick is already `start_random`.
   (`ScriptCue.show_calls`, which skips comments and other strings), so
   every front end gets the same warning. No compile check in the
   browser: Pyodide has no Lua, and Luau isn't Lua 5.1 anyway.
-- In cute-player (mlua, Luau): a new `Lua` per run with the same allowlist
-  (Luau's `sandbox()` plus removing what §4.4 leaves out), a memory limit,
-  and `set_interrupt` counting work. The `show` callbacks go through the
-  runner, as start/stop cues do.
+- In cute-player (done; mlua 0.12 with vendored Luau): a new `Lua` per run
+  with only the libraries the allowlist draws on, the script's own
+  environment table built from §4.4's list, a 16 MB memory limit, and
+  `set_interrupt` counting work (200k interrupts, about 10 ms of a tight
+  loop; 250 ms wall clock as a backstop). Luau's interrupt also fires in
+  string matching, so a runaway pattern is stopped there too, which the
+  Lua 5.1 reference engine can't do. The engine runs scripts itself
+  (`ScriptHost` over `Engine`), and the conformance cases pass unchanged.
 
 ## Planned
 - **QLab adapter** builds a list of operations (create cue, set property),
@@ -480,7 +485,7 @@ plain random pick is already `start_random`.
 3a. Web app skeleton: API, cue list, inspector, Drive and local files, QLab
    export. **Done; Google sign-in untested with a real Google project.**
 3b. Script cues (Luau): format, spec, reference engine (Lua 5.1 sandbox)
-   and conformance cases, web editor. **Done.** Next: cute-player.
+   and conformance cases, web editor, cute-player. **Done.**
 4. More targets. Candidates: ETC Eos (ASCII/CSV import, OSC; testable on
    Windows with Eos Nomad), USITT ASCII, grandMA3, Show Cue Systems
    (XML, Windows), Linux Show Player (JSON), and paperwork (CSV, PDF/HTML
