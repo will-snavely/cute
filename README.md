@@ -156,6 +156,12 @@ show = Show(
 print(dumps(show))
 ```
 
+## Releases
+
+cute is in alpha (0.x): expect changes. [CHANGELOG.md](CHANGELOG.md) says
+what changed in each release; [RELEASING.md](RELEASING.md) covers working
+on it and cutting a release.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

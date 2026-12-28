@@ -27,6 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: The library and the web app give the same version
+        run: scripts/check-version.sh
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
